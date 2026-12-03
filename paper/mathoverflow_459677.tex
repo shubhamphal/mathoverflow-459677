@@ -1,0 +1,1759 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb,amsmath,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\setlength{\oddsidemargin}{0.2in}
+\setlength{\evensidemargin}{0.2in}
+\setlength{\topmargin}{0.0in}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\texttt{\detokenize{#1}}}
+
+\title[Non-Freeness of the Weyl Algebra over Its Invariants]{Non-Freeness of the Weyl Algebra over Its Invariant Subalgebra}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 16S32, 16W22, 19A49; Secondary 16D40, 13A50.}
+\keywords{Weyl algebra, invariant subalgebra, skew group ring, Morita equivalence, projective module, Grothendieck group, minimum number of generators, positive characteristic reduction, Azumaya algebra, Artin--Schreier invariants}
+
+\begin{document}
+
+\begin{abstract}
+We resolve negatively a question posed on MathOverflow by jg1896 (Question~459677, December 2023),
+asking whether the $n$-th Weyl algebra $A_n(k)$ over an algebraically closed field $k$ of
+characteristic zero can be a finitely generated free left module over its invariant subalgebra
+$A_n(k)^G$ for a nontrivial finite subgroup $G \le \mathrm{Aut}_k(A_n(k))$, and in particular for
+the symmetric group $S_n$ acting by simultaneous coordinate permutations. Dropping algebraic
+closure of $k$ and imposing no linearity, symplecticity, or filtration-preserving hypothesis on
+the action of $G$, we prove that for every field $k$ of characteristic zero, every $n \ge 1$, and
+every nontrivial finite subgroup $G \le \mathrm{Aut}_k(A_n(k))$, the simple fixed ring $A_n(k)^G$
+makes $A_n(k)$ a finitely generated projective left (and right) module whose class is
+$\mathbb{Z}$-linearly independent of $[A_n(k)^G]$ in $K_0(A_n(k)^G)$: there exist no integers
+$r \ge 1$ and $s, t \ge 0$ with $A_n(k)^r \oplus (A_n(k)^G)^s \cong (A_n(k)^G)^t$. In particular,
+$A_n(k)$ is neither free, nor stably free, nor rationally free over $A_n(k)^G$, and freeness
+holds if and only if $G$ is trivial. The proof avoids higher algebraic $K$-theory and filtration
+hypotheses altogether, combining outer-action Morita reduction to a cyclic subgroup $C_p$ of prime
+order $p$, Zariski descent to a finite field $\mathbb{F}_q$ of prime characteristic $\ell \ne p$,
+existence of a $C_p$-fixed character on the Revoy polynomial center of $A_n(\mathbb{F}_q)$ via
+$p \nmid \ell^{2nf}$, Azumaya specialization to $M_{\ell^n}(\overline{\mathbb{F}}_q)$, and
+Skolem--Noether spectral projections reducing the isomorphism to the impossible prime divisibility
+$p \mid \ell^n$. Combining this obstruction with left Ore rank monotonicity, we prove the universal
+generator lower bound $\mu_{A_n(k)^G}(A_n(k)) \ge |G| + 1$, attained sharply at $\mu = 3$ for the
+sign involution $\{\pm 1\}$ on $A_n(k)$ ($n \ge 1$) and for $S_2$ on $A_2(k)$. Finally, in every
+prime characteristic $p > 0$ and every $n \ge 1$, we prove a sharp modular versus non-modular
+dichotomy: under the Artin--Schreier translation group $G \cong (\mathbb{Z}/p\mathbb{Z})^n$ of
+order $p^n$, $A_n(k)$ is free of exact rank $p^n$ over $A_n(k)^G \cong A_n(k)$, whereas
+non-freeness persists for $\{\pm 1\}$ ($p \ne 2$, $n \ge 1$) and for $S_n$ ($p \nmid n!$,
+$n \ge 2$). All results and proofs have been formalized and mechanically verified in Lean~4 with
+Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and main results}
+
+Let $k$ be a commutative ring and let $n \ge 0$ be an integer. The \emph{$n$-th Weyl algebra} over $k$
+is the associative unital $k$-algebra
+\[
+A_n(k) = k\langle x_1, \dots, x_n, \partial_1, \dots, \partial_n \rangle \big/
+\bigl([x_i, x_j],\; [\partial_i, \partial_j],\; [\partial_i, x_j] - \delta_{ij} :
+1 \le i, j \le n\bigr),
+\]
+where $[a, b] = ab - ba$ and $\delta_{ij}$ is the Kronecker delta (\leandecl{WeylRel}, \leandecl{WeylAlgebra},
+\leandecl{weylX}, \leandecl{weylD}). Given a subgroup $G \le \mathrm{Aut}_k(A_n(k))$ of the group of $k$-algebra
+automorphisms of $A_n(k)$, its \emph{invariant subalgebra} (or \emph{fixed ring}) is
+\[
+A_n(k)^G = \{a \in A_n(k) : g(a) = a \text{ for all } g \in G\}
+\]
+(\leandecl{invariantSubalgebra}), over which $A_n(k)$ carries canonical left and right module structures by
+restriction of multiplication.
+
+In commutative invariant theory, the Chevalley--Shephard--Todd theorem \cite{Che55,ST54} asserts
+that when $k$ is a field of characteristic zero and $G \le \mathrm{GL}_n(k)$ is a finite subgroup,
+the polynomial ring $k[x_1, \dots, x_n]$ is a finitely generated free module over its invariant
+ring $k[x_1, \dots, x_n]^G$ if and only if $G$ is generated by pseudoreflections (and then has
+rank $|G|$ and polynomial invariant ring); the prototypical example is the symmetric group $S_n$
+permuting the coordinates. When one replaces $k[x_1, \dots, x_n]$ by its quantized differential
+counterpart $A_n(k)$, every finite subgroup $G \le \mathrm{GL}_n(k)$ lifts canonically to
+symplectic automorphisms of $A_n(k)$ via the contragredient action on $\partial_1, \dots,
+\partial_n$; in particular, $S_n$ acts on $A_n(k)$ by simultaneous permutations
+$\sigma(x_i) = x_{\sigma(i)}$, $\sigma(\partial_i) = \partial_{\sigma(i)}$ (\leandecl{symmetricSubgroup}),
+and $A_n(k)$ is the canonical quantization of the symplectic quotient singularity
+$\mathbb{A}^{2n}/G$ (whose linear action contains no reflections because every symplectic
+automorphism has determinant $1$).
+
+On December 3, 2023, jg1896 posed MathOverflow Question
+459677 \cite{jg23}: assuming $k$ is an algebraically closed field of characteristic zero and $n \ge 1$,
+does there exist a nontrivial finite subgroup $G \le \mathrm{Aut}_k(A_n(k))$ such that $A_n(k)$ is
+a finitely generated free (left) module over $A_n(k)^G$, and in particular what happens for the
+symmetric group $G = S_n$ acting by coordinate permutations.
+
+The goal of this paper is to establish a complete negative answer in full generality---over an
+arbitrary field $k$ of characteristic zero (not assumed algebraically closed), in every dimension
+$n \ge 1$, and for every nontrivial finite subgroup $G \le \mathrm{Aut}_k(A_n(k))$ (not assumed
+linear, symplectic, or compatible with the Bernstein or order filtrations)---and to complement it
+with a Grothendieck $K_0$ linear-independence theorem, a sharp minimum generator theorem, and a
+complete modular versus non-modular comparison in positive characteristic.
+
+\begin{theorem}[Simplicity of invariants and projective structure]\label{thm:proj-simple}
+
+Let $k$ be a field of
+characteristic zero, let $n \ge 0$, and let $G \le \mathrm{Aut}_k(A_n(k))$ be a finite subgroup.
+Then $A_n(k)^G$ is a simple domain, and $A_n(k)$ is a finitely generated projective left
+$A_n(k)^G$-module (and, by opposite-algebra duality, a finitely generated projective right
+$A_n(k)^G$-module).
+
+\end{theorem}
+
+\begin{theorem}[Universal $K_0$ rank-two obstruction]\label{thm:k0-rank2}
+
+Let $k$ be any field
+of characteristic zero, let $n \ge 1$, and let $G \le \mathrm{Aut}_k(A_n(k))$ be any nontrivial
+finite subgroup. Write $R = A_n(k)^G$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item For all integers $r \ge 1$ and $s, t \ge 0$, there is no left $R$-linear isomorphism
+$A_n(k)^r \oplus R^s \cong R^t$. In particular, $A_n(k)$ is neither free, nor stably free, nor
+rationally free (no nonzero finite direct power $A_n(k)^r$ is free or stably free) over $R$.
+\item For all integers $r_1, s_1, r_2, s_2 \ge 0$, if
+$A_n(k)^{r_1} \oplus R^{s_1} \cong A_n(k)^{r_2} \oplus R^{s_2}$ as left $R$-modules, then
+$r_1 = r_2$ and $s_1 = s_2$. Equivalently, the classes $[A_n(k)]$ and $[R]$ generate a free
+abelian subgroup of rank $2$ in the Grothendieck group $K_0(R)$.
+\end{enumerate}
+
+\end{theorem}
+
+\begin{theorem}[Exact left and right freeness criterion and negative resolution of \cite{jg23}]\label{thm:free-iff}
+
+Let $k$ be any field of characteristic zero, let $n \ge 1$, and
+let $G \le \mathrm{Aut}_k(A_n(k))$ be any finite subgroup. The following are equivalent:
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item $A_n(k)$ is a free left $A_n(k)^G$-module;
+\item $A_n(k)$ is a free right $A_n(k)^G$-module;
+\item $G = \{1\}$ is trivial.
+\end{enumerate}
+
+Consequently, there exist no field $k$ of characteristic zero (in particular, no algebraically
+closed field of characteristic zero), no integer $n \ge 1$, and no nontrivial finite subgroup
+$G \le \mathrm{Aut}_k(A_n(k))$ for which $A_n(k)$ is a free (or finitely generated free) left
+module over $A_n(k)^G$.
+
+\end{theorem}
+
+Specializing to the canonical coordinate-permutation action directly settles the second question
+of \cite{jg23}:
+
+\begin{corollary}[Symmetric Weyl algebra]\label{cor:symm}
+
+Let $k$ be any field of characteristic zero and let $n \ge 2$.
+The coordinate-permutation subgroup $G = S_n \le \mathrm{Aut}_k(A_n(k))$ (\leandecl{symmetricSubgroup}) is
+finite of order $n!$ and nontrivial, and $A_n(k)$ is a finitely generated projective left module
+over $A_n(k)^{S_n}$ that is neither free, nor stably free, nor rationally free.
+
+\end{corollary}
+
+Write $\mu_R(M) \in \mathbb{N} \cup \{\infty\}$ for the minimum cardinality of a left
+$R$-generating set of a left $R$-module $M$ (encoded formally via the predicate
+\leandecl{IsGeneratedByAtMost}). In the commutative Chevalley--Shephard--Todd setting, every finite
+pseudoreflection group $G$ achieves $\mu_{k[x]^G}(k[x]) = |G|$ via a free basis of cardinality
+$|G|$. Over $A_n(k)^G$, the non-freeness obstruction strictly raises the minimum generator count
+above $|G|$, and this strict bound is sharp:
+
+\begin{theorem}[Universal minimum generator bound and sharp attainment]\label{thm:min-gen}
+
+Let $k$ be any field of
+characteristic zero, let $n \ge 1$, and let $G \le \mathrm{Aut}_k(A_n(k))$ be any nontrivial
+finite subgroup.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item Every finite left $A_n(k)^G$-generating set of $A_n(k)$ has cardinality at least $|G| + 1$;
+that is, $\mu_{A_n(k)^G}(A_n(k)) \ge |G| + 1$.
+\item For the sign-involution subgroup $G = \{\pm 1\} \le \mathrm{Aut}_k(A_n(k))$ (\leandecl{signSubgroup},
+acting by $(x_i, \partial_i) \mapsto (\pm x_i, \pm \partial_i)$) in every dimension $n \ge 1$,
+the three-element set $\{1, x_1, \partial_1\}$ generates $A_n(k)$ as a left $A_n(k)^G$-module,
+so $\mu_{A_n(k)^{\{\pm 1\}}}(A_n(k)) = |G| + 1 = 3$.
+\item For the symmetric subgroup $G = S_2 \le \mathrm{Aut}_k(A_2(k))$ in dimension $n = 2$, the
+three-element set $\{1, \tfrac{1}{2}(x_1 - x_2), \partial_1 - \partial_2\}$ (equivalently
+$\{1, x_1 - x_2, \partial_1 - \partial_2\}$) generates $A_2(k)$ as a left $A_2(k)^{S_2}$-module,
+so $\mu_{A_2(k)^{S_2}}(A_2(k)) = |G| + 1 = 3$.
+\end{enumerate}
+
+\end{theorem}
+
+Our final two theorems show that the characteristic-zero hypothesis in Theorem~\ref{thm:free-iff} is strictly
+necessary in every dimension $n \ge 1$ and every prime characteristic $p > 0$, while precisely
+pinpointing modularity ($p \mid |G|$) as the dividing line.
+
+\begin{theorem}[Positive-characteristic dichotomy: modular Artin--Schreier freeness versus
+non-modular non-freeness]\label{thm:charp}
+
+Let $k$ be any field of
+prime characteristic $p > 0$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \textup{(Modular freeness.)} For every $n \ge 1$, the Artin--Schreier translation subgroup
+$G = \{g_v : v \in \mathbb{F}_p^n\} \le \mathrm{Aut}_k(A_n(k))$ (\leandecl{artinSchreierSubgroup}),
+defined by $g_v(x_i) = x_i + v_i$ and $g_v(\partial_i) = \partial_i$, is a nontrivial finite
+elementary abelian $p$-group of order $p^n$. The monomials
+$\{x_1^{c_1} \cdots x_n^{c_n} : 0 \le c_i < p\}$ form a free left $A_n(k)^G$-basis of $A_n(k)$
+of exact rank $p^n$, and $A_n(k)^G \cong A_n(k)$ as $k$-algebras via
+$x_i \mapsto x_i^p - x_i$, $\partial_i \mapsto -\partial_i$.
+\item \textup{(Non-modular persistence for $\{\pm 1\}$.)} If $p \ne 2$ and $n \ge 1$, then for
+$G = \{\pm 1\}$ (\leandecl{signSubgroup}, $|G| = 2$), $A_n(k)$ is finitely generated projective over
+$A_n(k)^G$, satisfies $A_n(k)^r \oplus (A_n(k)^G)^s \not\cong (A_n(k)^G)^t$ for all $r \ge 1$
+and $s, t \ge 0$, and has exact minimum generator number $\mu_{A_n(k)^G}(A_n(k)) = 3$.
+\item \textup{(Non-modular persistence for $S_n$.)} If $n \ge 2$ and $p \nmid n!$, then for $G = S_n$
+(\leandecl{symmetricSubgroup}, $|G| = n!$), $A_n(k)$ is finitely generated projective over
+$A_n(k)^{S_n}$, satisfies $A_n(k)^r \oplus (A_n(k)^{S_n})^s \not\cong (A_n(k)^{S_n})^t$ for all
+$r \ge 1$ and $s, t \ge 0$, and satisfies $\mu_{A_n(k)^{S_n}}(A_n(k)) \ge n! + 1$.
+\end{enumerate}
+
+\end{theorem}
+
+\subsection{Relation to prior work and explanation of the proof strategy}
+
+Fixed rings and skew group rings of Weyl algebras have been studied extensively since the work of
+Dixmier \cite{Dix68}, Zalesskii--Neroslavskii (see Goodearl \cite{Goo79}), Montgomery \cite{Mon80}, Lorenz
+\cite{Lor85}, Alev \cite{Ale86}, Hodges \cite{Hod89}, Alev--Hodges--V\'elez \cite{AHV90}, Alev--Polo \cite{AP95}, and
+Tikaradze \cite{Tik19,Tik25}. It is important to delineate clearly which special cases of Theorem~\ref{thm:free-iff} follow by combining classical results in the literature and where the genuine obstacle for
+general finite subgroups $G \le \mathrm{Aut}_k(A_n(k))$ ($n \ge 2$) lies.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \emph{Outer-action Morita framework and $(n = 1, G = \{\pm 1\})$.} When $\mathrm{char}(k) = 0$,
+$A_n(k)$ is a simple domain whose only units are nonzero scalars $k^\times$ \cite{Dix68}, so every
+nontrivial automorphism $g \in \mathrm{Aut}_k(A_n(k))$ is outer. By Montgomery's simplicity
+theorem \cite{Mon80} (see also McConnell--Robson \cite[Section~7.8]{MR01} and Lorenz \cite{Lor85}), the skew
+group ring $B = A_n(k) \rtimes G$ is simple, the averaging idempotent
+$e_G = |G|^{-1} \sum_{g \in G} g \in B$ satisfies $B e_G B = B$ and $e_G B e_G \cong A_n(k)^G$,
+and the resulting Morita equivalence between $A_n(k)^G$ and $B$ carries the regular module
+$A_n(k)^G$ to $B e_G$ and carries $A_n(k) \cong e_G B$ to $B$. Consequently, $A_n(k)$ is a free
+left $A_n(k)^G$-module (necessarily of rank $|G|$) if and only if $B \cong (B e_G)^{|G|}$ as
+left $B$-modules, in which case taking endomorphism rings yields a ring isomorphism
+$B \cong M_{|G|}(A_n(k)^G)$. For $n = 1$ and $G = \{\pm 1\}$, Zalesskii and Neroslavskii proved
+in 1975 (see Goodearl's exposition \cite[pp. 118--130]{Goo79}) that the simple Noetherian ring
+$A_1(k) \rtimes \{\pm 1\}$ is not isomorphic to a full matrix ring over any domain (and admits
+non-free stably free projective modules), which already precludes freeness of $A_1(k)$ over
+$A_1(k)^{\{\pm 1\}}$.
+\item \emph{Linear or filtered actions $G \le \mathrm{Sp}_{2n}(k)$ (including canonical $S_n$) and the
+one-dimensional case $n = 1$.} Suppose $G$ acts linearly on the symplectic space
+$\mathrm{span}_k\{x_1, \dots, x_n, \partial_1, \dots, \partial_n\}$, thereby preserving the
+Bernstein filtration on $A_n(k)$ (as holds, for instance, for the canonical action of $S_n$).
+Then the Bernstein filtration extends to a positive filtration on $B = A_n(k) \rtimes G$ with
+$G$ in degree $0$ and associated graded ring $\mathrm{gr}(B) \cong k[x_1, \dots, x_n,
+\xi_1, \dots, \xi_n] \rtimes G$, which is positively graded with degree-$0$ subring $kG$ of
+finite global dimension. Applying Quillen's fundamental theorem on higher algebraic $K$-theory
+of filtered rings \cite[pp. 85--147]{Qui73}, as carried out by Hodges \cite[pp. 246--268]{Hod89} and
+Alev--Hodges--V\'elez \cite[pp. 83--96]{AHV90}, yields group isomorphisms
+$K_0(A_n(k)^G) \cong K_0(A_n(k) \rtimes G) \cong K_0(kG)$ under which $[A_n(k)^G]$ corresponds
+to the trivial $kG$-module $[1_G]$ and $[A_n(k)]$ corresponds to the regular $kG$-module
+$[kG]$; since $G \ne \{1\}$, $[kG]$ is not a multiple of $[1_G]$ in the representation ring
+$K_0(kG)$. For $n = 1$ and $k = \mathbb{C}$, Alev \cite[pp. 1--9]{Ale86} deduced from the
+amalgamated-product structure of $\mathrm{Aut}_{\mathbb{C}}(A_1(\mathbb{C}))$ \cite{Dix68} that every
+finite subgroup of $\mathrm{Aut}_{\mathbb{C}}(A_1(\mathbb{C}))$ is conjugate to a finite
+subgroup of $\mathrm{SL}_2(\mathbb{C})$, so the filtered Quillen route settles all finite
+subgroups for $n = 1$ as well.
+\item \emph{Why filtered $K$-theory and isomorphism rigidity stop at nonlinear actions for $n \ge 2$.} For
+$n \ge 2$, the structure of $\mathrm{Aut}_k(A_n(k))$ is vastly more mysterious: whether every
+finite subgroup $G \le \mathrm{Aut}_k(A_n(k))$ is conjugate to a linear subgroup of
+$\mathrm{Sp}_{2n}(k)$ is a longstanding open problem, an arbitrary finite subgroup need not
+preserve the Bernstein filtration (or any known filtration whose associated graded ring is a
+polynomial ring over $kG$), and $K_0(A_n(k)^G)$ is not known in general. Moreover, the
+celebrated rigidity theorems of Alev and Polo \cite{AP95} (proving $A_n(k)^G \not\cong A_n(k)$ for
+nontrivial finite $G$ over algebraically closed fields of characteristic zero) and of Tikaradze
+\cite{Tik19,Tik25} (proving via reduction modulo $p$ and Azumaya centers that $A_n(\mathbb{C})$ is
+not isomorphic to $D^G$ for any domain $D$ and nontrivial finite $G$, and that
+$A_n(\mathbb{C})^G \cong A_n(\mathbb{C})^H$ implies $G \cong H$ for finite linear groups) do not
+imply non-freeness of $A_n(k)$ over $A_n(k)^G$: an isomorphism $A_n(k) \rtimes G \cong
+M_{|G|}(A_n(k)^G)$ does not require $A_n(k)^G \cong A_n(k)$, and both sides automatically have
+global dimension $n$ and GK-dimension $2n$.
+\item \emph{Positive-characteristic Azumaya specialization without linearity.} In prime characteristic
+$\ell > 0$, Revoy \cite{Rev73} established that the center $Z(A_n(K))$ is the $2n$-variable
+polynomial algebra $K[x_1^\ell, \dots, x_n^\ell, \partial_1^\ell, \dots, \partial_n^\ell]$ and
+that $A_n(K)$ is a free $Z(A_n(K))$-module of rank $\ell^{2n}$ and an Azumaya algebra of PI
+degree $\ell^n$ over $Z(A_n(K))$. Reduction of Weyl-algebra automorphisms to large prime
+characteristic via finitely generated $\mathbb{Z}$-subrings was pioneered by Belov-Kanel and
+Kontsevich \cite{BKK05} and has since become a central tool in \cite{Tik19,Tik25}. Our proof combines
+Morita equivalence and restriction to a prime-order subgroup $H = \langle g \rangle \cong C_p$
+with reduction to a \emph{finite} residue field $K = \mathbb{F}_q$ of prime characteristic
+$\ell \ne p$ (with $q = \ell^f$). The key arithmetic observation is twofold:
+\begin{itemize}
+\item First, regardless of how wildly nonlinear $g$ is, its reduction $g_K$ restricts to a
+$K$-algebra automorphism of order dividing $p$ on the polynomial center $Z(A_n(K)) \cong
+K[X_1, \dots, X_n, D_1, \dots, D_n]$, hence acts on the finite set of $K$-rational central
+characters $\mathrm{Hom}_{K\text{-}\mathrm{alg}}(Z(A_n(K)), K) \cong \mathbb{F}_q^{2n}$ of
+cardinality $q^{2n} = \ell^{2nf}$. Since $p$ and $\ell$ are distinct primes, $p \nmid
+\ell^{2nf}$, so decomposing into $C_p$-orbits forces the existence of a $g_K$-fixed central
+character $\chi_0$---with no Lefschetz trace formula, no filtration, and no constraint on the
+size of $\ell$ beyond $\ell \ne p$.
+\item Second, extending scalars to $F = \overline{K}$, the central quotient
+$A_n(F) / I_{\chi_0}$ is isomorphic to the matrix algebra $M_{\ell^n}(F)$ of size
+$N = \ell^n$, and $g_F$ descends to an automorphism $\widetilde{g}$ of $M_N(F)$ with
+$\widetilde{g}^p = \mathrm{id}$. By Skolem--Noether and algebraic closure of $F$,
+$\widetilde{g} = \mathrm{Ad}(S)$ for some $S \in \mathrm{GL}_N(F)$ with $S^p = I_N$. The $p$
+distinct $p$-th roots of unity $\mu_p(F)$ define $F$-algebra retractions
+$\pi_\zeta : M_N(F) \rtimes C_p \to M_N(F)$ sending $e_H$ to the pairwise orthogonal spectral
+projections $P_\zeta$ of $S$ ($\sum_{\zeta \in \mu_p(F)} \mathrm{rank}(P_\zeta) = \ell^n$).
+Applying $\pi_\zeta$ to any relation $B_H^{r'} \oplus (B_H e_H)^s \cong (B_H e_H)^t$
+($r' = r [G : H] \ge 1$) yields $r' \ell^n + s d_\zeta = t d_\zeta$ for every
+$\zeta \in \mu_p(F)$, where $d_\zeta = \mathrm{rank}(P_\zeta)$. Summing over $\mu_p(F)$ forces
+$t = p r' + s$, and substituting back at $\zeta = 1$ yields $\ell^n = p d_1$, contradicting
+$p \ne \ell$.
+\end{itemize}
+\end{enumerate}
+
+Remarkably, the exact same arithmetic property---that the matrix size $N = \ell^n$ is a pure
+prime power coprime to $p$---handles both the existence of a fixed point on $\mathbb{F}_q^{2n}$
+and the final divisibility contradiction $p \nmid \ell^n$. It also applies verbatim in prime
+characteristic $p > 0$ whenever $p \nmid |G|$, $B e_G B = B$, and every prime-order element of $G$
+fixes a central character (such as the origin $\chi_0 = 0$ for $\{\pm 1\}$ and $S_n$).
+
+\subsection{Organization of the paper}
+
+Section~2 develops the functorial Poincar\'e--Birkhoff--Witt basis of $A_n(R)$ over arbitrary
+commutative rings $R$, the opposite-algebra involution, the domain and scalar-unit properties,
+simplicity in characteristic zero, and the left Ore rank monotonicity lemma. Section~3 constructs
+the skew group ring $A_n(k) \rtimes G$, establishes Montgomery's simplicity theorem and the
+trace-ideal formalism \leandecl{HasFullTraceIdeal}, derives finite generation, projectivity, and simplicity
+of $A_n(k)^G$, and performs the explicit matrix Morita lift and coset restriction to a cyclic
+subgroup of prime order. Section~4 proves the Zariski finite-field descent from characteristic zero
+to $\mathbb{F}_q$ of prime characteristic $\ell \ne p$. Section~5 characterizes the Revoy center,
+constructs the $C_p$-fixed character, builds the Azumaya matrix quotient $M_{\ell^n}(F)$, proves
+the cyclic Skolem--Noether and spectral projection lemmas, and deduces Theorems~\ref{thm:proj-simple}--\ref{thm:free-iff} and
+Corollary~\ref{cor:symm}. Section~6 proves the sharp minimum generator results (Theorem~\ref{thm:min-gen}). Section~7
+establishes both halves of the positive-characteristic dichotomy (Theorem~\ref{thm:charp}), including the
+Nullstellensatz--Lagrange--adjugate proof that $B e_{S_n} B = B$ when $p \nmid n!$. Section~8
+summarizes the Lean 4 formalization and gives a complete declaration inventory.
+
+\section{Functorial PBW Structure, Simplicity, and Left Ore Rank}\label{sec:pbw}
+
+\subsection{Base-ring-independent PBW basis and functoriality}
+
+To descend automorphisms and module isomorphisms from a field $k$ of characteristic zero to a
+finitely generated $\mathbb{Z}$-subalgebra $R \subset k$ and thence to a finite quotient field
+$K = R / \mathfrak{m}$ of prime characteristic $\ell$, we require a Poincar\'e--Birkhoff--Witt basis
+for $A_n(R)$ valid uniformly over \emph{every} commutative ring $R$, together with exact compatibility
+under arbitrary ring homomorphisms $\varphi : R \to S$. In positive characteristic the standard
+polynomial representation on $R[t_1, \dots, t_n]$ is not faithful ($\partial_i^\ell$ acts as $0$),
+so instead we construct the left regular PBW action directly on the free $R$-module of formal
+normal-ordered monomials.
+
+Write $I_n = \mathbb{N}^n \times \mathbb{N}^n$ for the set of bi-multi-indices
+$p = (\alpha, \beta)$ with $\alpha, \beta : \{1, \dots, n\} \to \mathbb{N}$, and let
+$\mathcal{P}_n(R) = R^{(I_n)}$ be the free $R$-module with standard basis $\{e_{\alpha, \beta} :
+(\alpha, \beta) \in I_n\}$. Denote by $\delta_i \in \mathbb{N}^n$ the $i$-th standard basis vector
+and by $\alpha \ominus \delta_i$ the truncated difference agreeing with $\alpha$ away from $i$ and
+equal to $\max(\alpha_i - 1, 0)$ at $i$. For any commutative ring $R$ and any
+$(\alpha, \beta) \in I_n$, define the ordered Weyl monomial
+\[
+m_R(\alpha, \beta) = \left(\prod_{i=1}^n x_i^{\alpha_i}\right)
+\left(\prod_{i=1}^n \partial_i^{\beta_i}\right) \in A_n(R)
+\]
+(\leandecl{weylMono}). Given a ring homomorphism $\varphi : R \to S$ between commutative rings, the
+universal property of $A_n(R)$ induces a canonical ring homomorphism
+$\varphi_{*} : A_n(R) \to A_n(S)$ sending $r \cdot 1 \mapsto \varphi(r) \cdot 1$,
+$x_i \mapsto x_i$, and $\partial_i \mapsto \partial_i$ (\leandecl{weylMapRingHom}).
+
+\begin{proposition}[Universal functorial PBW theorem]\label{prop:pbw}
+
+Let $R$ be any commutative ring and $n \ge 0$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item The ordered monomials $\{m_R(\alpha, \beta) : (\alpha, \beta) \in I_n\}$ form an $R$-module
+basis of $A_n(R)$.
+\item For every ring homomorphism $\varphi : R \to S$ between commutative rings, every
+$w \in A_n(R)$, and every $(\alpha, \beta) \in I_n$, the $(\alpha, \beta)$-coefficient of
+$\varphi_{*}(w)$ in the PBW basis of $A_n(S)$ equals $\varphi$ applied to the $(\alpha, \beta)$-coefficient
+of $w$ in the PBW basis of $A_n(R)$. In particular (\leandecl{weylMapRingHom_injective_of_injective}), if $\varphi$ is injective then
+so is $\varphi_{*}$, and an element $w \in A_n(S)$ lies in
+the image of $\varphi_{*}$ whenever all of its PBW coefficients lie in $\varphi(R)$
+(\leandecl{weyl_lift_to_subring}).
+\item There is an $R$-algebra isomorphism $A_n(R) \xrightarrow{\sim} A_n(R)^{\mathrm{op}}$ given on
+generators by $x_i \mapsto x_i^{\mathrm{op}}$ and $\partial_i \mapsto (-\partial_i)^{\mathrm{op}}$
+(\leandecl{weylOppEquiv}).
+\end{enumerate}
+
+\end{proposition}
+
+\begin{proof}
+Define $R$-linear endomorphisms $L_{x_i}, L_{\partial_i} \in
+\mathrm{End}_R(\mathcal{P}_n(R))$ for $1 \le i \le n$ on basis vectors by
+\[
+L_{x_i}(e_{\alpha, \beta}) = e_{\alpha + \delta_i, \beta}, \qquad
+L_{\partial_i}(e_{\alpha, \beta}) = e_{\alpha, \beta + \delta_i} +
+\alpha_i \, e_{\alpha \ominus \delta_i, \beta}
+\]
+(\leandecl{pbwLeftX}, \leandecl{pbwLeftD}; note that when $\alpha_i = 0$ the second summand vanishes regardless of
+the definition of $0 \ominus 1$). We verify the three Weyl relations on each $e_{\alpha, \beta}$:
+
+\begin{itemize}
+\item $L_{x_i} L_{x_j}(e_{\alpha, \beta}) = e_{\alpha + \delta_j + \delta_i, \beta} =
+L_{x_j} L_{x_i}(e_{\alpha, \beta})$.
+\item For $L_{\partial_i} L_{\partial_j}(e_{\alpha, \beta})$, expanding gives
+$e_{\alpha, \beta + \delta_j + \delta_i} + \alpha_i e_{\alpha \ominus \delta_i, \beta + \delta_j}
++ \alpha_j e_{\alpha \ominus \delta_j, \beta + \delta_i} + \alpha_j (\alpha \ominus \delta_j)_i
+e_{(\alpha \ominus \delta_j) \ominus \delta_i, \beta}$. If $i = j$, this is clearly symmetric; if
+$i \ne j$, then $(\alpha \ominus \delta_j)_i = \alpha_i$ and
+$(\alpha \ominus \delta_j) \ominus \delta_i = (\alpha \ominus \delta_i) \ominus \delta_j$, so
+the coefficient $\alpha_j \alpha_i = \alpha_i \alpha_j$ is again symmetric.
+\item For $(L_{\partial_i} L_{x_j} - L_{x_j} L_{\partial_i})(e_{\alpha, \beta})$, the main terms
+$e_{\alpha + \delta_j, \beta + \delta_i}$ cancel, leaving the difference
+$(\alpha + \delta_j)_i e_{(\alpha + \delta_j) \ominus \delta_i, \beta} -
+\alpha_i e_{(\alpha \ominus \delta_i) + \delta_j, \beta}$. When $i \ne j$,
+$(\alpha + \delta_j)_i = \alpha_i$ and $(\alpha + \delta_j) \ominus \delta_i =
+(\alpha \ominus \delta_i) + \delta_j$, so the difference is $0$. When $i = j$,
+$(\alpha + \delta_i)_i = \alpha_i + 1$ and $(\alpha + \delta_i) \ominus \delta_i = \alpha$ (while
+$(\alpha \ominus \delta_i) + \delta_i = \alpha$ whenever $\alpha_i \ge 1$, and the subtracted
+term is $0$ when $\alpha_i = 0$), so the difference is $e_{\alpha, \beta}$.
+\end{itemize}
+
+By the universal property of $A_n(R)$, there is a unique $R$-algebra homomorphism
+$\Lambda : A_n(R) \to \mathrm{End}_R(\mathcal{P}_n(R))$ with $\Lambda(x_i) = L_{x_i}$ and
+$\Lambda(\partial_i) = L_{\partial_i}$. Define the $R$-linear map
+$\tau_R : A_n(R) \to \mathcal{P}_n(R)$ by $\tau_R(w) = \Lambda(w)(e_{0, 0})$ (\leandecl{weylToPBW}). By
+induction on $\sum_i \beta_i$, applying $L_{\partial_i}$ to $e_{0, \beta'}$ yields
+$e_{0, \beta' + \delta_i}$ (since the first coordinate is $0$), so
+$\tau_R(m_R(0, \beta)) = e_{0, \beta}$; then induction on $\sum_i \alpha_i$ using
+$L_{x_i}(e_{\alpha', \beta}) = e_{\alpha' + \delta_i, \beta}$ gives
+$\tau_R(m_R(\alpha, \beta)) = e_{\alpha, \beta}$ for all $(\alpha, \beta) \in I_n$
+(\leandecl{weylToPBW_weylMono}).
+
+Conversely, let $\mathcal{S} \subseteq A_n(R)$ be the $R$-submodule spanned by all
+$m_R(\alpha, \beta)$. By induction on $m$, the commutation identities
+\[
+\partial_i x_j^m = x_j^m \partial_i + \delta_{ij} m x_j^{m-1}, \qquad
+\partial_j^m x_i = x_i \partial_j^m + \delta_{ij} m \partial_j^{m-1}
+\]
+yield for every $p = (\alpha, \beta) \in I_n$ (\leandecl{weylD_mul_weylMono}, \leandecl{weylMono_mul_weylX}):
+\begin{equation}\label{eq:left-mono}
+x_i m_R(\alpha, \beta) = m_R(\alpha + \delta_i, \beta), \qquad
+\partial_i m_R(\alpha, \beta) = m_R(\alpha, \beta + \delta_i) +
+\alpha_i m_R(\alpha \ominus \delta_i, \beta),
+\end{equation}
+\begin{equation}\label{eq:right-mono}
+m_R(\alpha, \beta) \partial_i = m_R(\alpha, \beta + \delta_i), \qquad
+m_R(\alpha, \beta) x_i = m_R(\alpha + \delta_i, \beta) +
+\beta_i m_R(\alpha, \beta \ominus \delta_i).
+\end{equation}
+
+Hence $1 = m_R(0, 0) \in \mathcal{S}$ and $\mathcal{S}$ is stable under left multiplication by
+scalars, $x_i$, and $\partial_i$, so $\mathcal{S} = A_n(R)$ (\leandecl{weyl_span_weylMono}). The $R$-linear
+map $\sigma_R : \mathcal{P}_n(R) \to A_n(R)$, $e_{\alpha, \beta} \mapsto m_R(\alpha, \beta)$, is
+therefore surjective and satisfies $\tau_R \circ \sigma_R = \mathrm{id}$, hence is an isomorphism
+with inverse $\tau_R$. This proves (1). Expanding $w = \sum_p c_p m_R(p)$ and using
+$\varphi_{*}(m_R(p)) = m_S(p)$ gives $\varphi_{*}(w) = \sum_p \varphi(c_p) m_S(p)$, proving (2). For
+(3), in $A_n(R)^{\mathrm{op}}$ one checks $(-\partial_i)^{\mathrm{op}} \cdot x_j^{\mathrm{op}} =
+(-x_j \partial_i)^{\mathrm{op}} = (-(x_j \partial_i + \delta_{ij}) + \delta_{ij})^{\mathrm{op}} =
+x_j^{\mathrm{op}} \cdot (-\partial_i)^{\mathrm{op}} + \delta_{ij}$, so the involution
+$x_i \mapsto x_i^{\mathrm{op}}$, $\partial_i \mapsto (-\partial_i)^{\mathrm{op}}$ is well defined
+and self-inverse.
+\end{proof}
+
+\subsection{Bernstein filtration, domain property, units, and simplicity}
+
+Define the \emph{Bernstein degree} of $p = (\alpha, \beta) \in I_n$ by
+$|p| = \sum_{i=1}^n (\alpha_i + \beta_i)$ (\leandecl{pbwDeg}), and for each $d \ge 0$ define the
+$R$-submodule
+\[
+\mathcal{F}_d(A_n(R)) = \mathrm{span}_R \{m_R(p) : |p| \le d\} =
+\{w \in A_n(R) : |p| \le d \text{ for all } p \in \mathrm{supp}(\tau_R(w))\}
+\]
+(\leandecl{pbwFilt}). We refine the Bernstein degree to a strict total order $\prec$ on $I_n$ (\leandecl{pbwLt}) by
+comparing $|p|$ first, then $\alpha$ lexicographically, then $\beta$ lexicographically; this order
+is translation-invariant: $p \prec q$ implies $p + r \prec q + r$ (\leandecl{pbwLt_add_right}).
+
+\begin{proposition}[Filtration, domain, units, and simplicity]\label{prop:filt-simple}
+
+Let $n \ge 0$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item For every commutative ring $R$ and all $p, q \in I_n$, every element in the PBW support of
+$m_R(p) m_R(q) - m_R(p + q)$ has Bernstein degree strictly less than $|p| + |q|$
+(\leandecl{weylMono_mul_lead}). In particular,
+$\mathcal{F}_{d_1}(A_n(R)) \cdot \mathcal{F}_{d_2}(A_n(R)) \subseteq
+\mathcal{F}_{d_1 + d_2}(A_n(R))$ (\leandecl{pbwFilt_mul}).
+\item If $R$ is an integral domain, then $A_n(R)$ is a domain and every unit of $A_n(R)$ belongs to
+$R^\times \cdot 1$.
+\item If $k$ is a field of characteristic zero, then $A_n(k)$ is a simple ring.
+\end{enumerate}
+
+\end{proposition}
+
+\begin{proof}
+(1) Induct on $s = \sum_i p_{2, i}$ (where $p = (\alpha, \beta)$). When $s = 0$, we have
+$\beta = 0$ and $m_R(\alpha, 0) m_R(q) = m_R(\alpha + q_1, q_2)$ exactly. When $s > 0$, write
+$\beta = \beta' + \delta_i$ and apply \eqref{eq:left-mono}--\eqref{eq:right-mono}:
+\[
+m_R(\alpha, \beta) m_R(q) = m_R(\alpha, \beta') \partial_i m_R(q) =
+m_R(\alpha, \beta') m_R(q_1, q_2 + \delta_i) + q_{1, i} m_R(\alpha, \beta') m_R(q_1 \ominus \delta_i, q_2).
+\]
+
+By the induction hypothesis, the first term equals $m_R(\alpha + q_1, \beta + q_2)$ plus terms of
+degree $< |p| + |q|$, while if $q_{1, i} > 0$ the second term lies in
+$\mathcal{F}_{(|p| - 1) + (|q| - 1)} = \mathcal{F}_{|p| + |q| - 2}$.
+
+(2) Let $a, b \in A_n(R)$ be nonzero, and let $p_a \in \mathrm{supp}(\tau_R(a))$ and
+$p_b \in \mathrm{supp}(\tau_R(b))$ be their $\prec$-maximal elements. For any
+$(p, q) \in \mathrm{supp}(\tau_R(a)) \times \mathrm{supp}(\tau_R(b))$ distinct from $(p_a, p_b)$,
+translation invariance yields $p + q \prec p_a + p_b$ (so in particular $p + q \ne p_a + p_b$) and
+$|p| + |q| \le |p_a| + |p_b| = |p_a + p_b|$, whence the coefficient of $m_R(p_a + p_b)$ in
+$m_R(p) m_R(q)$ is $0$ by (1). Thus the coefficient of $m_R(p_a + p_b)$ in $ab$ is
+$\tau_R(a)(p_a) \tau_R(b)(p_b) \ne 0$ (\leandecl{weyl_lead_mul}), so $ab \ne 0$. If $ab = 1 = m_R(0, 0)$,
+then $p_a + p_b$ must be $(0, 0)$, giving $|p_a| = |p_b| = 0$, so $a, b \in R \cdot 1$ and
+$a \in R^\times \cdot 1$.
+
+(3) From \eqref{eq:left-mono} and \eqref{eq:right-mono}, for every $w = \sum_p c_p m_k(p) \in A_n(k)$ and every $1 \le i \le n$,
+\begin{equation}\label{eq:comm-pbw}
+[\partial_i, w] = \sum_{p = (\alpha, \beta)} c_p \alpha_i \, m_k(\alpha \ominus \delta_i, \beta),
+\qquad [w, x_i] = \sum_{p = (\alpha, \beta)} c_p \beta_i \, m_k(\alpha, \beta \ominus \delta_i)
+\end{equation}
+(\leandecl{weyl_comm_weylD}, \leandecl{weyl_comm_weylX}). Let $I$ be a nonzero two-sided ideal of $A_n(k)$ and choose
+a nonzero $w \in I$ of minimal Bernstein degree $d$. If $d > 0$, choose $p_0 = (\alpha_0, \beta_0)
+\in \mathrm{supp}(\tau_k(w))$ with $|p_0| = d$. Then either $\alpha_{0, i} > 0$ for some $i$, in
+which case $w' = [\partial_i, w] \in I \cap \mathcal{F}_{d-1}(A_n(k))$ has
+$(\alpha_0 \ominus \delta_i, \beta_0)$-coefficient $c_{p_0} \alpha_{0, i} \ne 0$ (since
+$\mathrm{char}(k) = 0$), or $\beta_{0, i} > 0$ for some $i$, in which case
+$w' = [w, x_i] \in I \cap \mathcal{F}_{d-1}(A_n(k))$ has $(\alpha_0, \beta_0 \ominus \delta_i)$-coefficient
+$c_{p_0} \beta_{0, i} \ne 0$, contradicting minimality of $d$. Thus $d = 0$, so $w \in k^\times \cdot 1$
+and $1 \in I$.
+\end{proof}
+
+\subsection{Left Ore property and elementary rank monotonicity}
+
+Both the cancellation of $[A_n(k)^G]$ in Theorem~\ref{thm:k0-rank2}(2) and the minimum generator bound in
+Theorem~\ref{thm:min-gen}(1) rest on a completely elementary rank monotonicity property of $A_n(k)$ (over any
+field $k$, of arbitrary characteristic), derived from the polynomial growth of the Bernstein
+filtration without constructing the Ore skew field of fractions.
+
+\begin{lemma}[Left Ore condition and rank monotonicity]\label{lem:ore}
+
+Let $k$ be any field and $n \ge 0$, and write $A = A_n(k)$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item For every $d \ge 0$, $\dim_k \mathcal{F}_d(A) = \binom{d + 2n}{2n}$ (\leandecl{pbwFilt_finrank}).
+\item $A$ is a left Ore domain: for all nonzero $a, b \in A$, there exist nonzero $u, v \in A$ such
+that $ua = vb$.
+\item For all integers $d, m \ge 0$ and every left $A$-module $Q$, if there exists a left $A$-linear
+isomorphism $\Phi : A^d \oplus Q \xrightarrow{\sim} A^m$, then $d \le m$, and if $d = m$ then
+$Q = 0$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+(1) The set $\{p \in I_n : |p| \le d\}$ is in bijection with
+$\{\gamma \in \mathbb{N}^{2n} : \sum_{j=1}^{2n} \gamma_j \le d\}$, whose cardinality is
+$\binom{d + 2n}{2n}$ by induction on $2n$ via the hockey-stick identity
+$\sum_{k=0}^d \binom{k + m}{m} = \binom{d + m + 1}{m + 1}$ (\leandecl{card_simplexCard}).
+
+(2) Let $a, b \in A \setminus \{0\}$, and choose $M \ge 0$ with $a, b \in \mathcal{F}_M(A)$. Put
+$m = 2n$ and $D = 2^m (M + 1)$. By induction on $m$, using $(D + M + j + 1)(D + 1) \le
+(D + j + 1)(D + 1 + M)$ for $j \ge 0$, one obtains
+$\binom{D + M + m}{m} (D + 1)^m \le \binom{D + m}{m} (D + 1 + M)^m$. On the other hand, for
+$m \ge 1$ (and trivially for $m = 0$),
+\[
+(D + 1 + M)^m - (D + 1)^m = \sum_{j=0}^{m-1} \binom{m}{j} (D + 1)^j M^{m-j}
+\le (2^m - 1)(M + 1)(D + 1)^{m-1} < (D + 1)^m,
+\]
+since $(2^m - 1)(M + 1) < 2^m(M + 1) + 1 = D + 1$. Hence (\leandecl{exists_choose_lt_two_mul}) we obtain
+$\binom{D + M + m}{m} < 2 \binom{D + m}{m}$. The $k$-linear map
+$\mathcal{F}_D(A) \oplus \mathcal{F}_D(A) \to \mathcal{F}_{D + M}(A)$, $(u, v) \mapsto ua - vb$,
+therefore has domain dimension strictly greater than codomain dimension, so there exists a nonzero
+pair $(u, v)$ with $ua = vb$; because $A$ is a domain and $a, b \ne 0$, both $u$ and $v$ are
+nonzero.
+
+(3) We first show by induction on $m$ that any $m + 1$ vectors $v_0, \dots, v_m \in A^m$ admit a
+nonzero left $A$-linear relation $\sum_{j=0}^m c_j v_j = 0$ (\leandecl{leftOre_nontrivial_relation}). For
+$m = 0$, take $c_0 = 1$. For $m + 1$, if all $v_j$ vanish in their last coordinate, apply the
+induction hypothesis to the first $m$ coordinates of $v_0, \dots, v_m$ and set $c_{m+1} = 0$.
+Otherwise choose $j_0$ with last coordinate $v_{j_0, m} \ne 0$. For each $j \ne j_0$, use (2) to
+choose $u_j, w_j \in A$ with $u_j \ne 0$ and $u_j v_{j, m} = w_j v_{j_0, m}$ (taking
+$u_j = 1, w_j = 0$ when $v_{j, m} = 0$). The $m + 1$ vectors $v'_j = u_j v_j - w_j v_{j_0}$
+($j \ne j_0$) vanish in coordinate $m$, so the induction hypothesis gives $(d_j)_{j \ne j_0}$ not
+all zero with $\sum_{j \ne j_0} d_j v'_j = 0$. Expanding gives a relation on the $v_j$ whose
+coefficient $d_j u_j$ is nonzero whenever $d_j \ne 0$, since $A$ is a domain.
+
+Now suppose $\Phi : A^d \oplus Q \xrightarrow{\sim} A^m$. If $d \ge m + 1$, then the images
+$\Phi(e_0, 0), \dots, \Phi(e_m, 0) \in A^m$ satisfy a nonzero left $A$-relation, contradicting
+injectivity of $\Phi$. Thus $d \le m$. If $d = m$ and $q \in Q$, applying the same lemma to the
+$d + 1$ vectors $\Phi(0, q), \Phi(e_0, 0), \dots, \Phi(e_{d-1}, 0) \in A^d$ yields
+$(c_0, c_1, \dots, c_d) \ne 0$ with $\Phi\bigl(\sum_{j=1}^d c_j e_{j-1}, c_0 q\bigr) = 0$. By
+injectivity of $\Phi$, we get $c_1 = \dots = c_d = 0$ (hence $c_0 \ne 0$) and $c_0 q = 0$. Thus
+$c_0 \Phi(0, q) = \Phi(0, c_0 q) = 0$ in $A^d$; since $A$ is a domain and $c_0 \ne 0$,
+$\Phi(0, q) = 0$, so $q = 0$.
+\end{proof}
+
+\section{Skew Group Ring, Morita Matrix Lift, and Prime-Order Restriction}\label{sec:morita}
+
+\subsection{Skew group ring and simplicity}
+
+Let $A$ be a unital ring and let $G$ be a finite group acting on $A$ by ring automorphisms via
+$\alpha : G \to \mathrm{Aut}(A)$. The \emph{skew group ring} $B = A \rtimes_\alpha G$ (\leandecl{SkewGrp}) is the
+free left $A$-module of formal sums $\sum_{g \in G} a_g g$ ($a_g \in A$) with multiplication
+determined by
+\[
+\left(\sum_{h \in G} a_h h\right) \left(\sum_{u \in G} b_u u\right)
+= \sum_{g \in G} \left(\sum_{h \in G} a_h \, \alpha_h(b_{h^{-1} g})\right) g,
+\]
+so that $g \cdot a = \alpha_g(a) \cdot g$ and $g_1 \cdot g_2 = (g_1 g_2)$ (\leandecl{skewOfA}, \leandecl{skewOfG},
+\leandecl{skewGrpRing}). An automorphism $\sigma \in \mathrm{Aut}(A)$ is \emph{outer} if there is no unit
+$u \in A^\times$ with $\sigma(a) = u^{-1} a u$ for all $a \in A$.
+
+\begin{lemma}[Montgomery simplicity theorem \cite{Mon80}]\label{lem:montgomery}
+
+If $A$ is a simple
+ring and $\alpha_g$ is outer for every $g \in G \setminus \{1\}$, then $B = A \rtimes_\alpha G$ is
+a simple ring.
+
+\end{lemma}
+
+\begin{proof}
+Let $I$ be a nonzero two-sided ideal of $B$, and select a nonzero element
+$x = \sum_{g \in G} x_g g \in I$ minimizing the support cardinality
+$|\mathrm{supp}(x)| = |\{g \in G : x_g \ne 0\}|$. Picking $g_0 \in \mathrm{supp}(x)$ and replacing
+$x$ by $x g_0^{-1} \in I$ preserves $|\mathrm{supp}(x)|$ and achieves $x_1 \ne 0$. Since $A$ is
+simple, $A x_1 A = A$, so $\sum_{l=1}^L u_l x_1 v_l = 1$ for some $u_l, v_l \in A$
+(\leandecl{simple_twoSided_decompose}). Put $y = \sum_{l=1}^L u_l x v_l \in I$. Its $g$-coefficient is
+$y_g = \sum_{l=1}^L u_l x_g \alpha_g(v_l)$, so $\mathrm{supp}(y) \subseteq \mathrm{supp}(x)$ and
+$y_1 = 1$. If $y_g = 0$ for all $g \ne 1$, then $y = 1 \in I$ and $I = B$.
+
+Suppose instead that $y_{g_1} \ne 0$ for some $g_1 \ne 1$. For every $a \in A$, the commutator
+$z = a y - y a \in I$ has coefficients $z_g = a y_g - y_g \alpha_g(a)$, so $z_1 = 0$ and
+$\mathrm{supp}(z) \subseteq \mathrm{supp}(y) \setminus \{1\}$, forcing $|\mathrm{supp}(z)| <
+|\mathrm{supp}(x)|$ and hence $z = 0$ by minimality. Writing $w = y_{g_1} \ne 0$, we obtain
+$a w = w \alpha_{g_1}(a)$ for all $a \in A$. Because $\alpha_{g_1}$ is surjective, the left ideal
+$A w$ is also closed under right multiplication ($r w \cdot \alpha_{g_1}(s) = r s w$), hence is a
+nonzero two-sided ideal of the simple ring $A$, so $u_0 w = 1$ for some $u_0 \in A$. Symmetrically,
+the right ideal $w A$ is closed under left multiplication ($s \cdot w r = w \alpha_{g_1}(s) r$), so
+$w z_0 = 1$ for some $z_0 \in A$. Then $u_0 = u_0 (w z_0) = (u_0 w) z_0 = z_0$, so $w \in A^\times$
+with $w^{-1} = u_0$, and $w^{-1} a w = u_0 (w \alpha_{g_1}(a)) = \alpha_{g_1}(a)$ for all
+$a \in A$, contradicting that $\alpha_{g_1}$ is outer.
+\end{proof}
+
+\subsection{Trace-ideal Morita theory and projectivity}
+
+Now let $k$ be any field, $n \ge 0$, and $G \le \mathrm{Aut}_k(A_n(k))$ a finite subgroup, and set
+$A = A_n(k)$, $R = A_n(k)^G$, and $B = A \rtimes G$. Assuming $|G| \cdot 1_k \ne 0$, the \emph{averaging
+idempotent}
+\[
+e_G = \frac{1}{|G|} \sum_{g \in G} g \in B
+\]
+(\leandecl{skewAvg}) satisfies $g e_G = e_G g = e_G$, $e_G^2 = e_G$ (\leandecl{skewAvg_idem}),
+and $r e_G = e_G r$ for all $r \in R$ (\leandecl{skewAvg_comm_inv}). Define the right projection
+$\rho_G : B \to A$ (\leandecl{skewToRightA}) by
+$\rho_G\bigl(\sum_u x_u u\bigr) = \sum_{u \in G} u^{-1}(x_u)$, the Reynolds
+operator $\mathcal{R}_G : A \to R$, $\mathcal{R}_G(a) = |G|^{-1} \sum_{g \in G} g(a)$
+(\leandecl{weylReynolds}), and their composite $\theta_G = \mathcal{R}_G \circ \rho_G : B \to R$
+(\leandecl{skewToInv}). Direct computation gives
+\begin{equation}\label{eq:avg-id}
+e_G x = e_G \, \rho_G(x), \qquad \rho_G(e_G a) = a, \qquad
+e_G x e_G = e_G \, \theta_G(x) = \theta_G(x) \, e_G,
+\end{equation}
+as well as $\theta_G(r x) = r \theta_G(x)$ for $r \in R$ and $\theta_G(x e_G y) =
+\theta_G(x) \theta_G(y)$ for all $x, y \in B$ (\leandecl{skewAvg_sandwich}, \leandecl{skewToInv_mul_avg_mul}).
+
+To treat characteristic zero and non-modular positive characteristic simultaneously, we say that
+$(k, n, G)$ has \emph{full trace ideal} (\leandecl{HasFullTraceIdeal}) if $|G| \cdot 1_k \ne 0$ and
+$1 \in B e_G B$, that is, there exist $L \ge 0$ and $u_1, \dots, u_L, v_1, \dots, v_L \in B$ such
+that
+\begin{equation}\label{eq:full-trace}
+\sum_{l=1}^L u_l e_G v_l = 1.
+\end{equation}
+
+\begin{proposition}[Consequences of a full trace ideal]\label{prop:trace-morita}
+
+Let $k$ be a
+field, $n \ge 0$, and $G \le \mathrm{Aut}_k(A_n(k))$ a finite subgroup, and set $A = A_n(k)$,
+$R = A^G$, and $B = A \rtimes G$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item If $\mathrm{char}(k) = 0$, then $B$ is simple, $(k, n, G)$ has full trace ideal, and $R$ is a
+simple domain.
+\item Whenever $(k, n, G)$ has full trace ideal \eqref{eq:full-trace}, the elements $a_l = \rho_G(v_l) \in A$ and
+the left $R$-linear functionals $\varphi_l : A \to R$, $\varphi_l(w) = \theta_G(w u_l)$
+($1 \le l \le L$) form a dual projective basis of $A$ over $R$:
+$\sum_{l=1}^L \varphi_l(w) a_l = w$ for all $w \in A$. In particular, $A$ is a finitely
+generated projective left $R$-module.
+\item Whenever $(k, n, G)$ has full trace ideal and
+$\Phi : A^r \oplus R^s \xrightarrow{\sim} R^t$ is a left $R$-linear isomorphism ($r, s, t \ge 0$),
+there exist block matrices $P_1 \in M_{r \times t}(B)$, $P_2 \in M_{s \times t}(B)$,
+$Q_1 \in M_{t \times r}(B)$, and $Q_2 \in M_{t \times s}(B)$ satisfying the absorption laws
+$P_1 e_G = P_1$, $e_G P_2 = P_2 = P_2 e_G$, $e_G Q_1 = Q_1$, $e_G Q_2 = Q_2 = Q_2 e_G$, and the
+mutual inverse relations
+\begin{equation}\label{eq:morita-inv}
+P_1 Q_1 = I_r, \quad P_1 Q_2 = 0, \quad P_2 Q_1 = 0, \quad P_2 Q_2 = e_G I_s, \quad
+Q_1 P_1 + Q_2 P_2 = e_G I_t.
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) When $\mathrm{char}(k) = 0$, $|G| \cdot 1_k \ne 0$, and $A$ is a simple domain with
+$A^\times = k^\times \cdot 1$ by Proposition~\ref{prop:filt-simple}. Since scalars are central, every inner
+automorphism of $A$ is the identity, so Lemma~\ref{lem:montgomery} shows that $B$ is simple. Since $e_G \ne 0$,
+$B e_G B = B$. Moreover, $R \subseteq A$ is a domain; if $J$ is a nonzero two-sided ideal of $R$
+containing $r \ne 0$, then $e_G r e_G = e_G r \ne 0$ (as $\rho_G(e_G r) = r$), so simplicity of $B$
+gives $\sum_{m=1}^M p_m (e_G r e_G) q_m = 1$, and applying $\theta_G$ yields
+$\sum_{m=1}^M \theta_G(p_m) r \theta_G(q_m) = \theta_G(1) = 1 \in J$.
+
+(2) Using \eqref{eq:avg-id} and \eqref{eq:full-trace}, for every $w \in A$,
+\[
+e_G \sum_{l=1}^L \varphi_l(w) a_l = \sum_{l=1}^L (e_G w u_l e_G) a_l
+= \sum_{l=1}^L e_G w u_l (e_G v_l) = e_G w \sum_{l=1}^L u_l e_G v_l = e_G w.
+\]
+
+Applying $\rho_G$ gives $\sum_{l=1}^L \varphi_l(w) a_l = w$ (\leandecl{trace_dual_basis}), which exhibits
+$A$ as a direct summand of the finite free left $R$-module $R^L$.
+
+(3) For $1 \le i \le r$, $1 \le i' \le s$, and $1 \le j \le t$, define the left $R$-linear map
+$f_{1, ij} : A \to R$ by $f_{1, ij}(w) = \Phi(w e_i, 0)_j$, the element
+$f_{2, i'j} = \Phi(0, e_{i'})_j \in R$, and write $\Phi^{-1}(e_j) =
+\bigl((g_{1, ji})_{i=1}^r, (g_{2, ji'})_{i'=1}^s\bigr) \in A^r \oplus R^s$. Set
+\[
+P_{1, ij} = \sum_{l=1}^L u_l e_G f_{1, ij}(a_l) e_G, \quad
+P_{2, i'j} = e_G f_{2, i'j} e_G, \quad
+Q_{1, ji} = e_G g_{1, ji}, \quad
+Q_{2, ji'} = e_G g_{2, ji'} e_G.
+\]
+
+The absorption identities are immediate from $e_G^2 = e_G$. For any $w \in A$, using \eqref{eq:avg-id},
+$R$-linearity of $f_{1, ij}$, and (2),
+\begin{align*}
+e_G w P_{1, ij} &= \sum_{l=1}^L (e_G w u_l e_G) f_{1, ij}(a_l) e_G
+= e_G \sum_{l=1}^L \varphi_l(w) f_{1, ij}(a_l) \\
+&= e_G f_{1, ij}\left(\sum_{l=1}^L \varphi_l(w) a_l\right) = e_G f_{1, ij}(w).
+\end{align*}
+
+Now $\Phi^{-1}(\Phi(a_l e_i, 0)) = (a_l e_i, 0)$ reads $\sum_{j=1}^t f_{1, ij}(a_l) g_{1, j\tilde{\imath}}
+= \delta_{i\tilde{\imath}} a_l$ and $\sum_{j=1}^t f_{1, ij}(a_l) g_{2, ji'} = 0$, whence
+\[
+(P_1 Q_1)_{i\tilde{\imath}} = \sum_{l=1}^L u_l e_G \left(\sum_{j=1}^t f_{1, ij}(a_l) g_{1, j\tilde{\imath}}\right)
+= \delta_{i\tilde{\imath}} \sum_{l=1}^L u_l e_G a_l = \delta_{i\tilde{\imath}} \sum_{l=1}^L u_l e_G v_l
+= \delta_{i\tilde{\imath}},
+\]
+and similarly $P_1 Q_2 = 0$. The relation $\Phi^{-1}(\Phi(0, e_{i'})) = (0, e_{i'})$ yields
+$P_2 Q_1 = 0$ and $P_2 Q_2 = e_G I_s$. Finally, $\Phi(\Phi^{-1}(e_j)) = e_j$ gives
+$\sum_{i=1}^r f_{1, ij'}(g_{1, ji}) + \sum_{i'=1}^s g_{2, ji'} f_{2, i'j'} = \delta_{jj'}$, and
+multiplying by $e_G$ yields $(Q_1 P_1 + Q_2 P_2)_{jj'} = \delta_{jj'} e_G$.
+\end{proof}
+
+\subsection{Coset restriction to a cyclic subgroup of prime order}
+
+Let $p$ be a prime, let $R_0$ be a commutative ring containing an element $\varpi$ with
+$p \varpi = 1$, let $A_0$ be a unital $R_0$-algebra, and let $g \in \mathrm{Aut}_{\mathrm{ring}}(A_0)$
+satisfy $g^p = \mathrm{id}$ and fix the image of $R_0$. Form the cyclic skew group ring
+$B_H = A_0 \rtimes_g C_p$ (\leandecl{cycAct}), with averaging element
+$e_H = \varpi \sum_{j \in \mathbb{Z}/p\mathbb{Z}} g^j$ (\leandecl{cycAvg}, satisfying $e_H^2 = e_H$ by
+\leandecl{cycAvg_idem}). For integers $r', s, t \ge 0$, define the diagonal block matrices
+\[
+D_1 = \mathrm{diag}(\underbrace{1, \dots, 1}_{r'}, \underbrace{e_H, \dots, e_H}_{s}), \qquad
+D_2 = \mathrm{diag}(\underbrace{e_H, \dots, e_H}_{t})
+\]
+(\leandecl{diagBlock}, \leandecl{diagPure}). A \emph{cyclic splitting datum} of type $(r', s, t)$ over $(R_0, A_0, p,
+\varpi, g)$ (\leandecl{CycSplitData}) consists of matrices $U \in M_{(r' + s) \times t}(B_H)$ and
+$V \in M_{t \times (r' + s)}(B_H)$ satisfying
+\begin{equation}\label{eq:cyc-split}
+U V = D_1, \quad V U = D_2, \quad D_1 U = U = U D_2, \quad D_2 V = V = V D_1.
+\end{equation}
+
+This notion is manifestly functorial under compatible pairs of ring homomorphisms
+$(\varphi : R_0 \to S_0, \psi : A_0 \to B_0)$ intertwining $g_{A_0}$ and $g_{B_0}$
+(\leandecl{cycSplitData_map}).
+
+\begin{lemma}[Restriction to a prime-order automorphism]\label{lem:cyc-restrict}
+
+Let $k$ be
+a field, $n \ge 0$, and $G \le \mathrm{Aut}_k(A_n(k))$ a nontrivial finite subgroup such that
+$(k, n, G)$ has full trace ideal. If $r \ge 1$, $s, t \ge 0$, and
+$\Phi : A_n(k)^r \oplus (A_n(k)^G)^s \xrightarrow{\sim} (A_n(k)^G)^t$ is a left $A_n(k)^G$-linear
+isomorphism, then there exist a prime $p$ with $p \cdot 1_k \ne 0$, an element $g \in G$ satisfying
+$g^p = \mathrm{id}$, and a cyclic splitting datum of type $(r', s, t)$ over
+$(k, A_n(k), p, p^{-1}, g)$ with $r' = r \cdot (|G| / p) \ge 1$.
+
+\end{lemma}
+
+\begin{proof}
+Since $|G| > 1$, let $p$ be the least prime divisor of $|G|$; by Cauchy's theorem there
+exists $g \in G$ of order $p$ (\leandecl{exists_prime_order_elem}). Set $H = \langle g \rangle \le G$,
+$q = [G : H] = |G| / p \ge 1$, $B = A_n(k) \rtimes G$, and $B_H = A_n(k) \rtimes_g C_p$. Since
+$|G| = q p$ is invertible in $k$, both $p \cdot 1_k$ and $q \cdot 1_k$ are nonzero. Choose left
+coset representatives $\tau_0, \dots, \tau_{q-1} \in G$ for $G / H$, so every element of $G$ has a
+unique factorization $\tau_\nu g^j$ with $0 \le \nu < q$ and $0 \le j < p$. Define
+$\mathrm{res} : B \to M_q(B_H)$ by
+\[
+\mathrm{res}(x)_{\nu, \mu} = \sum_{j=0}^{p-1} \tau_\nu^{-1}\bigl(x_{\tau_\nu g^j \tau_\mu^{-1}}\bigr) \, g^j.
+\]
+
+Reindexing $h \in G$ as $h = \tau_\nu g^u \tau_\rho^{-1}$ ($0 \le \rho < q$, $0 \le u < p$) shows
+that $\mathrm{res}$ is a unital ring homomorphism (representing left multiplication on $B$ in the
+right $B_H$-basis $\{\tau_0, \dots, \tau_{q-1}\}$). Moreover, every entry of $\mathrm{res}(e_G)$
+equals $q^{-1} e_H$. Consequently:
+
+\begin{itemize}
+\item if $e_G y = y$, then $\mathrm{res}(y)_{\rho, \mu} = \mathrm{res}(y)_{0, \mu}$ is independent of
+$\rho$;
+\item if $x e_G = x$, then $\mathrm{res}(x)_{\nu, \rho} = \mathrm{res}(x)_{\nu, 0} e_H$ is independent
+of $\rho$;
+\item therefore, whenever $x e_G = x$ and $e_G y = y$, we have
+$\bigl(\mathrm{res}(x)_{\nu, 0} e_H\bigr) \bigl(q e_H \mathrm{res}(y)_{0, \mu}\bigr)
+= \sum_{\rho=0}^{q-1} \mathrm{res}(x)_{\nu, \rho} \mathrm{res}(y)_{\rho, \mu}
+= \mathrm{res}(xy)_{\nu, \mu}$.
+\end{itemize}
+
+Now let $(P_1, P_2, Q_1, Q_2)$ be the Morita matrices from Proposition~\ref{prop:trace-morita}(3), set $r' = r q \ge 1$
+indexed by $(i, \nu) \in \{1, \dots, r\} \times \{0, \dots, q - 1\}$, and define
+$U \in M_{(r' + s) \times t}(B_H)$ and $V \in M_{t \times (r' + s)}(B_H)$ by
+\[
+U_{(i, \nu), j} = \mathrm{res}(P_{1, ij})_{\nu, 0} e_H, \qquad
+U_{i', j} = q e_H \mathrm{res}(P_{2, i'j})_{0, 0} e_H,
+\]
+\[
+V_{j, (i, \nu)} = q e_H \mathrm{res}(Q_{1, ji})_{0, \nu}, \qquad
+V_{j, i'} = q e_H \mathrm{res}(Q_{2, ji'})_{0, 0} e_H.
+\]
+
+Using the product formula above, $q e_H \mathrm{res}(e_G)_{0, 0} e_H = q (q^{-1} e_H) = e_H$, and
+\eqref{eq:morita-inv}, all six matrix identities in \eqref{eq:cyc-split} follow immediately.
+\end{proof}
+
+\section{Zariski Descent from Characteristic Zero to Finite Fields}\label{sec:descent}
+
+We now descend the cyclic splitting datum of Lemma~\ref{lem:cyc-restrict} from an arbitrary field $k$ of
+characteristic zero to a finite field $K$ of prime characteristic $\ell \ne p$. The crucial
+commutative-algebraic input is the well-known fact that no field of characteristic zero is finitely
+generated as a $\mathbb{Z}$-algebra, so every maximal-ideal quotient of a finitely generated
+$\mathbb{Z}$-algebra has prime characteristic and is finite.
+
+\begin{lemma}[Residue fields of finitely generated $\mathbb{Z}$-algebras]\label{lem:fin-field}
+
+Let $K$ be a field that is finitely generated as a
+$\mathbb{Z}$-algebra. Then $\ell = \mathrm{char}(K)$ is a prime number and $K$ is finite.
+
+\end{lemma}
+
+\begin{proof}
+Choose a finite subset $S \subseteq K$ with $\mathbb{Z}[S] = K$. Suppose first, for a
+contradiction, that $\mathrm{char}(K) = 0$, so $\mathbb{Q} \subseteq K$. Then $\mathbb{Q}[S] = K$,
+so $K$ is a field finitely generated as a $\mathbb{Q}$-algebra; by Zariski's lemma, $K$ is integral
+(algebraic) over $\mathbb{Q}$. For each $s \in S$, let $P_s(T) = T^{d_s} + \sum_{j=0}^{d_s - 1}
+q_{s, j} T^j \in \mathbb{Q}[T]$ be its monic minimal polynomial, and let $D_s \ge 1$ be the product
+of the denominators of $q_{s, 0}, \dots, q_{s, d_s - 1}$, so each $q_{s, j}$ has the form
+$c_{s, j} D_s^{-1}$ with $c_{s, j} \in \mathbb{Z}$. Set $D_0 = \prod_{s \in S} D_s \ge 1$ and
+$A_0 = \mathbb{Z}[D_0^{-1}] \subseteq K$. Since $D_s^{-1} \in A_0$, every $s \in S$ is integral
+over $A_0$, and since integral elements form a subring containing $\mathbb{Z}$, every element of
+$K = \mathbb{Z}[S]$ is integral over $A_0$.
+
+By Euclid's theorem, choose a prime $q > D_0$. Then $q^{-1} \in K$ satisfies a monic equation
+$(q^{-1})^d + \sum_{j=0}^{d-1} a_j (q^{-1})^j = 0$ with $d \ge 1$ and $a_j \in A_0$. Choosing a
+common exponent $M \ge 0$ such that $w_j = a_j D_0^M \in \mathbb{Z}$ for all $0 \le j < d$ and
+multiplying by $D_0^M q^d$ yields the integer identity
+\[
+D_0^M + q \sum_{j=0}^{d-1} w_j q^{d - 1 - j} = 0
+\]
+in $\mathbb{Z} \subseteq K$. Hence $q \mid D_0^M$, and since $q$ is prime, $q \mid D_0$,
+contradicting $1 \le D_0 < q$.
+
+Thus $\ell = \mathrm{char}(K) > 0$ is prime, and $\mathbb{F}_\ell[S] = K$. By Zariski's lemma over
+$\mathbb{F}_\ell$, $K$ is a finite-dimensional $\mathbb{F}_\ell$-vector space, hence finite.
+\end{proof}
+
+\begin{proposition}[Finite-field descent of cyclic splitting data]\label{prop:descent}
+
+Let $k$ be a field of characteristic zero, $n \ge 0$, $p$ a prime, and
+$g \in \mathrm{Aut}_k(A_n(k))$ with $g^p = \mathrm{id}$. If there exists a cyclic splitting datum
+of type $(r', s, t)$ over $(k, A_n(k), p, p^{-1}, g)$, then there exist a finite field $K$ of prime
+characteristic $\ell \ne p$ and an automorphism $g_K \in \mathrm{Aut}_K(A_n(K))$ with
+$g_K^p = \mathrm{id}$ admitting a cyclic splitting datum of type $(r', s, t)$ over
+$(K, A_n(K), p, p^{-1}, g_K)$.
+
+\end{proposition}
+
+\begin{proof}
+Let $(U, V)$ be the given cyclic splitting datum over $k$. Form the finite subset
+$S \subseteq k$ consisting of $p^{-1}$ together with all nonzero PBW coefficients of $g(x_i)$ and
+$g(\partial_i)$ ($1 \le i \le n$) and all nonzero PBW coefficients of every $C_p$-component of
+every matrix entry of $U$ and $V$. Set $R = \mathbb{Z}[S] \subseteq k$, with inclusion
+$\iota : R \hookrightarrow k$, and note $\varpi_R = p^{-1} \in R$ satisfies $p \varpi_R = 1$.
+
+By Proposition~\ref{prop:pbw}(2), $\iota_{*} : A_n(R) \to A_n(k)$ is injective, and each $g(x_i)$, $g(\partial_i)$
+lifts uniquely to elements $\widetilde{x}_i, \widetilde{d}_i \in A_n(R)$ with
+$\iota_{*}(\widetilde{x}_i) = g(x_i)$ and $\iota_{*}(\widetilde{d}_i) = g(\partial_i)$. Because $g$ is
+a $k$-algebra homomorphism and $\iota_{*}$ is injective, $\widetilde{x}_i$ and $\widetilde{d}_i$
+satisfy the Weyl relations in $A_n(R)$, defining an $R$-algebra endomorphism
+$g_R : A_n(R) \to A_n(R)$ with $\iota_{*} \circ g_R = g \circ \iota_{*}$ (verified on generators). It
+follows that $\iota_{*} \circ g_R^p = g^p \circ \iota_{*} = \iota_{*}$, whence $g_R^p = \mathrm{id}$ by
+injectivity of $\iota_{*}$. Similarly, every $C_p$-coefficient of every entry of $U$ and $V$ lifts to
+$A_n(R)$, forming matrices $U_R, V_R$ over $A_n(R) \rtimes_{g_R} C_p$ that satisfy all six
+identities of \eqref{eq:cyc-split} by injectivity of $\iota_{*}$.
+
+Since $1 \ne 0$ in $R$, Krull's theorem provides a maximal ideal $\mathfrak{m} \subset R$. Let
+$K = R / \mathfrak{m}$ and let $\pi : R \to K$ be the quotient map. Because $R = \mathbb{Z}[S]$ is
+finitely generated over $\mathbb{Z}$, so is the field $K$; by Lemma~\ref{lem:fin-field}, $K$ is finite and
+$\ell = \mathrm{char}(K)$ is prime. Applying $\pi$ to $p \varpi_R = 1$ shows that $p \cdot 1_K$ is
+invertible with inverse $\pi(\varpi_R) = p^{-1}$, so $p \ne \ell$. Finally, the images
+$\pi_{*}(\widetilde{x}_i), \pi_{*}(\widetilde{d}_i) \in A_n(K)$ satisfy the Weyl relations and define a
+$K$-algebra endomorphism $g_K : A_n(K) \to A_n(K)$ with $\pi_{*} \circ g_R = g_K \circ \pi_{*}$. Since
+$\pi_{*}$ is surjective (as $\pi$ is surjective), $g_K^p = \mathrm{id}$, so $g_K$ is a $K$-algebra
+automorphism with inverse $g_K^{p-1}$. Pushing $(U_R, V_R)$ forward along $(\pi, \pi_{*})$ produces
+the desired cyclic splitting datum over $K$.
+\end{proof}
+
+\section{Revoy Center, Azumaya Specialization, and Skolem--Noether Spectral Proof}\label{sec:azumaya}
+
+\subsection{The Revoy center and existence of a \texorpdfstring{$C_p$}{Cp}-fixed character}
+
+Let $K$ be a field of prime characteristic $\ell$ and $n \ge 0$. We record the PBW characterization
+of the center $Z(A_n(K))$ due to Revoy \cite{Rev73} and the resulting identification of its
+$K$-rational points.
+
+\begin{lemma}[Revoy center and central characters \cite{Rev73}]\label{lem:revoy-center}
+
+Let $K$ be a field of prime characteristic $\ell$ and
+$n \ge 0$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item The elements $x_1^\ell, \dots, x_n^\ell, \partial_1^\ell, \dots, \partial_n^\ell$ lie in the
+center $Z(A_n(K))$, and an element $w \in A_n(K)$ lies in $Z(A_n(K))$ if and only if every
+$(\alpha, \beta) \in \mathrm{supp}(\tau_K(w))$ satisfies $\ell \mid \alpha_i$ and
+$\ell \mid \beta_i$ for all $1 \le i \le n$.
+\item The map sending $(a, b) \in K^n \times K^n$ to the unique $K$-algebra homomorphism
+$\chi_{a, b} : Z(A_n(K)) \to K$ satisfying $\chi_{a, b}(x_i^\ell) = a_i$ and
+$\chi_{a, b}(\partial_i^\ell) = b_i$ ($1 \le i \le n$) is a bijection
+$K^n \times K^n \xrightarrow{\sim} \mathrm{Hom}_{K\text{-}\mathrm{alg}}(Z(A_n(K)), K)$.
+\item Assume $K$ is finite, and let $p \ne \ell$ be a prime and $g_K \in \mathrm{Aut}_K(A_n(K))$ an
+automorphism with $g_K^p = \mathrm{id}$. Then there exists $(a, b) \in K^n \times K^n$ such that
+$\chi_{a, b}(g_K(z)) = \chi_{a, b}(z)$ for all $z \in Z(A_n(K))$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+(1) Since $\ell \cdot 1_K = 0$, the power-commutator formulas give
+$[\partial_j, x_i^\ell] = 0$ and $[\partial_i^\ell, x_j] = 0$ for all $i, j$, so $x_i^\ell$ and
+$\partial_i^\ell$ commute with all generators and lie in $Z(A_n(K))$
+(\leandecl{weylX_pow_char_mem_center}, \leandecl{weylD_pow_char_mem_center}). Consequently, every scaled monomial
+$m_K(\ell \gamma, \ell \eta) = \bigl(\prod_i (x_i^\ell)^{\gamma_i}\bigr)
+\bigl(\prod_i (\partial_i^\ell)^{\eta_i}\bigr)$ is central. Conversely, if $w \in Z(A_n(K))$ and
+$(\alpha, \beta) \in \mathrm{supp}(\tau_K(w))$, then $[\partial_i, w] = 0$ and $[w, x_i] = 0$; by
+\eqref{eq:comm-pbw}, $\alpha_i \cdot 1_K = 0$ and $\beta_i \cdot 1_K = 0$, so $\ell \mid \alpha_i$ and
+$\ell \mid \beta_i$.
+
+(2) Because the scaled monomials $m_K(\ell \gamma, \ell \eta)$ ($(\gamma, \eta) \in I_n$) form a
+$K$-basis of $Z(A_n(K))$ and multiply strictly additively (\leandecl{weylMono_scale_mul}),
+\[
+m_K(\ell \gamma_1, \ell \eta_1) m_K(\ell \gamma_2, \ell \eta_2) =
+m_K(\ell(\gamma_1 + \gamma_2), \ell(\eta_1 + \eta_2)),
+\]
+the $K$-linear map
+$\chi_{a, b}$ sending $m_K(\ell \gamma, \ell \eta) \mapsto \prod_i a_i^{\gamma_i} \prod_i
+b_i^{\eta_i}$ is a $K$-algebra homomorphism with $\chi_{a, b}(x_i^\ell) = a_i$ and
+$\chi_{a, b}(\partial_i^\ell) = b_i$, and every $\chi \in
+\mathrm{Hom}_{K\text{-}\mathrm{alg}}(Z(A_n(K)), K)$ is uniquely determined by its values on
+$x_i^\ell$ and $\partial_i^\ell$ (\leandecl{center_algHom_ext}).
+
+(3) The automorphism $g_K$ restricts to a $K$-algebra automorphism $g_Z$ of $Z(A_n(K))$ satisfying
+$g_Z^p = \mathrm{id}$, which acts by precomposition $\sigma(\chi) = \chi \circ g_Z$ on the finite
+set $X = \mathrm{Hom}_{K\text{-}\mathrm{alg}}(Z(A_n(K)), K)$ with $\sigma^p = \mathrm{id}$. Let
+$f = [K : \mathbb{F}_\ell]$, so $|K| = \ell^f$ and $|X| = |K|^{2n} = \ell^{2nf}$ by (2). Since $p$
+and $\ell$ are distinct primes, $p \nmid \ell^{2nf}$. We claim that $\sigma$ has a fixed point
+(\leandecl{prime_iter_fixed_point}). Indeed, if $\sigma(x) \ne x$ for all $x \in X$, then for every
+$x \in X$ the orbit $O(x) = \{\sigma^j(x) : 0 \le j < p\}$ has cardinality exactly $p$ (if
+$\sigma^{j_1}(x) = \sigma^{j_2}(x)$ with $0 \le j_1 < j_2 < p$, then $d = j_2 - j_1 \in
+\{1, \dots, p - 1\}$ satisfies $\sigma^d(x) = x$, and choosing $u \ge 0$ with $d u \equiv 1
+\pmod{p}$ gives $\sigma(x) = \sigma^{d u}(x) = x$, a contradiction), and any two distinct orbits
+are disjoint, so $p \mid |X|$, a contradiction. The fixed character has the form $\chi_{a, b}$ by
+(2).
+\end{proof}
+
+\subsection{Azumaya matrix specialization over the algebraic closure}
+
+\begin{proposition}[Azumaya central quotient \cite{Rev73}]\label{prop:azumaya}
+
+Let $F$ be an
+algebraically closed field of prime characteristic $\ell$, let $n \ge 0$, and let
+$a, b \in F^n$. Write $\Lambda = \{0, 1, \dots, \ell - 1\}^n$ (so $|\Lambda| = \ell^n$) and let
+$I_{a, b}$ denote the two-sided ideal of $A_n(F)$ generated by
+$\{x_i^\ell - a_i, \partial_i^\ell - b_i : 1 \le i \le n\}$. Then there exists a surjective
+$F$-algebra homomorphism $\rho : A_n(F) \to M_\Lambda(F)$ with $\ker(\rho) = I_{a, b}$.
+
+\end{proposition}
+
+\begin{proof}
+Since $F$ is algebraically closed, choose $\alpha_i, \beta_i \in F$ with
+$\alpha_i^\ell = a_i$ and $\beta_i^\ell = b_i$ for each $1 \le i \le n$. On $M_\Lambda(F)$ define
+the coordinate shift and truncated derivation matrices $S_i, T_i$ ($1 \le i \le n$) by
+\[
+(S_i)_{\mu, \nu} = \begin{cases} 1 & \text{if } \mu_j = \nu_j \; (\forall j \ne i)
+  \text{ and } \nu_i + 1 = \mu_i, \\ 0 & \text{otherwise,} \end{cases}
+\]
+\[
+(T_i)_{\mu, \nu} = \begin{cases} \nu_i \cdot 1_F & \text{if } \mu_j = \nu_j \; (\forall j \ne i)
+  \text{ and } \mu_i + 1 = \nu_i, \\ 0 & \text{otherwise.} \end{cases}
+\]
+
+Matrices with distinct indices $i \ne j$ operate on independent coordinates and therefore commute:
+$[S_i, S_j] = [T_i, T_j] = [T_i, S_j] = 0$. For $i = j$, both $T_i S_i$ and $S_i T_i$ are diagonal:
+at diagonal entry $(\mu, \mu)$, $(T_i S_i)_{\mu, \mu}$ equals $\mu_i + 1$ if $\mu_i < \ell - 1$ and
+$0$ if $\mu_i = \ell - 1$, whereas $(S_i T_i)_{\mu, \mu}$ equals $\mu_i$ (including at $\mu_i = 0$).
+For $\mu_i < \ell - 1$ the difference is $(\mu_i + 1) - \mu_i = 1$; for $\mu_i = \ell - 1$ the
+difference is $0 - (\ell - 1) = 1$ in $F$ because $\ell \cdot 1_F = 0$. Hence $[T_i, S_j] =
+\delta_{ij} I_\Lambda$. Setting $X_i = S_i + \alpha_i I_\Lambda$ and
+$D_i = T_i + \beta_i I_\Lambda$ yields a unique $F$-algebra homomorphism
+$\rho : A_n(F) \to M_\Lambda(F)$ with $\rho(x_i) = X_i$ and $\rho(\partial_i) = D_i$.
+
+By induction on $m$, $(S_i^m)_{\mu, \nu}$ is nonzero only when $\nu_i + m = \mu_i$, and
+$(T_i^m)_{\mu, \nu}$ equals $\prod_{r=0}^{m-1} (\mu_i + r + 1)$ when $\mu_j = \nu_j$ ($j \ne i$)
+and $\mu_i + m = \nu_i$, and $0$ otherwise. In particular, $S_i^\ell = T_i^\ell = 0$. Since
+$\mathrm{char}(F) = \ell$ and $S_i$ commutes with $\alpha_i I_\Lambda$, the Frobenius binomial
+identity gives $\rho(x_i^\ell) = S_i^\ell + \alpha_i^\ell I_\Lambda = a_i I_\Lambda$, and similarly
+$\rho(\partial_i^\ell) = b_i I_\Lambda$. Thus $I_{a, b} \subseteq \ker(\rho)$.
+
+To prove surjectivity, note that $S_i = \rho(x_i - \alpha_i)$ and $T_i = \rho(\partial_i - \beta_i)$
+lie in $\mathrm{im}(\rho)$, and $c = (\ell - 1)! \cdot 1_F = \prod_{r=0}^{\ell - 2} (r + 1) \ne 0$
+in $F$. For each $1 \le i \le n$ and $u, v \in \{0, \dots, \ell - 1\}$, set
+$E_i(u, v) = c^{-1} S_i^u T_i^{\ell - 1} S_i^{\ell - 1 - v} \in \mathrm{im}(\rho)$. Because
+$(T_i^{\ell - 1} S_i^{\ell - 1 - v})_{\rho_1, \rho_2}$ equals $c$ when $\rho_{1, j} = \rho_{2, j}$
+($j \ne i$), $\rho_{1, i} = 0$, and $\rho_{2, i} = v$ (and $0$ otherwise), left-multiplying by
+$c^{-1} S_i^u$ gives $(E_i(u, v))_{\mu, \nu} = 1$ if $\mu_j = \nu_j$ ($j \ne i$), $\mu_i = u$, and
+$\nu_i = v$, and $0$ otherwise. For any $\mu, \nu \in \Lambda$, the product
+$\prod_{i=1}^n E_i(\mu_i, \nu_i) \in \mathrm{im}(\rho)$ is therefore the elementary matrix unit
+$E_{\mu, \nu}$, so $\mathrm{im}(\rho) = M_\Lambda(F)$.
+
+Finally, in the quotient $F$-vector space $Q = A_n(F) / I_{a, b}$, Euclidean division
+$m = \ell q + r$ ($0 \le r < \ell$) gives $x_i^m \equiv a_i^q x_i^r$ and
+$\partial_i^m \equiv b_i^q \partial_i^r \pmod{I_{a, b}}$, so the $|\Lambda|^2 = \ell^{2n}$ images
+of $\{m_F(\mu, \nu) : (\mu, \nu) \in \Lambda \times \Lambda\}$ yield a surjective $F$-linear map
+$\Sigma : F^{\Lambda \times \Lambda} \to Q$. The induced map $\overline{\rho} : Q \to M_\Lambda(F)$
+is surjective, so $\overline{\rho} \circ \Sigma : F^{\Lambda \times \Lambda} \to M_\Lambda(F)$ is a
+surjective $F$-linear map between finite-dimensional vector spaces of equal dimension
+$|\Lambda|^2$, hence is injective. Since $\Sigma$ is surjective, $\overline{\rho}$ is injective,
+giving $\ker(\rho) = I_{a, b}$.
+\end{proof}
+
+\subsection{Skolem--Noether, spectral projections, and proofs of Theorems~\ref{thm:proj-simple}--\ref{thm:free-iff}}
+
+\begin{lemma}[Cyclic Skolem--Noether and spectral divisibility]\label{lem:skolem-spec}
+
+Let $F$ be an algebraically closed field, let $\Lambda$ be a
+nonempty finite set, let $p$ be a prime with $p \cdot 1_F \ne 0$, and let
+$g_M : M_\Lambda(F) \to M_\Lambda(F)$ be an $F$-algebra endomorphism with $g_M^p = \mathrm{id}$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item There exists $S \in \mathrm{GL}_\Lambda(F)$ with $S^p = I_\Lambda$ such that
+$g_M(X) = S X S^{-1}$ for all $X \in M_\Lambda(F)$.
+\item If there exists a cyclic splitting datum of type $(r', s, t)$ over
+$(F, M_\Lambda(F), p, p^{-1}, g_M)$ with $r' \ge 1$, then $p \mid |\Lambda|$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+(1) Fix $i_0 \in \Lambda$. Denote by $E_{u, v} \in M_\Lambda(F)$ the elementary matrix
+unit. Since $\sum_{i \in \Lambda} E_{i, i_0} E_{i_0, i_0} E_{i_0, i} = I_\Lambda$ and
+$g_M(I_\Lambda) = I_\Lambda \ne 0$, we have $g_M(E_{i_0, i_0}) \ne 0$; choose $j_0, k_0 \in \Lambda$
+such that $c_0 = g_M(E_{i_0, i_0})_{j_0, k_0} \ne 0$. Define $A, B \in M_\Lambda(F)$ by
+\[
+A_{u, v} = g_M(E_{v, i_0})_{u, k_0}, \qquad B_{v, u} = c_0^{-1} g_M(E_{i_0, v})_{j_0, u}.
+\]
+
+For all $v, w \in \Lambda$,
+\[
+(B A)_{v, w} = c_0^{-1} \bigl(g_M(E_{i_0, v}) g_M(E_{w, i_0})\bigr)_{j_0, k_0}
+= c_0^{-1} g_M(\delta_{vw} E_{i_0, i_0})_{j_0, k_0} = \delta_{vw},
+\]
+so $B A = I_\Lambda$, and hence $A B = I_\Lambda$ in the finite-dimensional matrix algebra
+$M_\Lambda(F)$. Moreover, for every $X \in M_\Lambda(F)$ and all $u, v \in \Lambda$, using
+$X E_{v, i_0} = \sum_{m \in \Lambda} X_{m, v} E_{m, i_0}$,
+\[
+(g_M(X) A)_{u, v} = g_M(X E_{v, i_0})_{u, k_0} = \sum_{m \in \Lambda} X_{m, v} g_M(E_{m, i_0})_{u, k_0}
+= (A X)_{u, v},
+\]
+so $g_M(X) = A X B$. Iterating gives $X = g_M^p(X) = A^p X B^p$, so $A^p$ commutes with every
+$X \in M_\Lambda(F)$. Testing against $X = E_{v, i_0}$ yields $A^p = \lambda I_\Lambda$ with
+$\lambda = (A^p)_{i_0, i_0} \in F^\times$. Since $F$ is algebraically closed, choose $\mu \in
+F^\times$ with $\mu^p = \lambda$ and set $S = \mu^{-1} A \in \mathrm{GL}_\Lambda(F)$ (with
+$S^{-1} = \mu B$). Then $S^p = \mu^{-p} \lambda I_\Lambda = I_\Lambda$ and
+$S X S^{-1} = A X B = g_M(X)$.
+
+(2) Because $p \cdot 1_F \ne 0$, the polynomial $f(T) = T^p - 1 \in F[T]$ satisfies the B\'ezout
+identity $(-1) f(T) + (p^{-1} T) f'(T) = 1$, hence is separable; since $F$ is algebraically closed,
+its root set $\mu_p(F) = \{\zeta \in F : \zeta^p = 1\}$ has cardinality exactly $p$ and contains
+$1$. Using $S^m X = g_M^m(X) S^m$, $S^p = I_\Lambda$, and $\zeta^p = 1$, each $\zeta \in \mu_p(F)$
+determines a unital ring homomorphism
+\[
+\pi_\zeta : M_\Lambda(F) \rtimes_{g_M} C_p \longrightarrow M_\Lambda(F), \qquad
+\pi_\zeta\left(\sum_{j=0}^{p-1} X_j g_M^j\right) = \sum_{j=0}^{p-1} \zeta^j X_j S^j.
+\]
+
+Put $P_\zeta = \pi_\zeta(e_H) = p^{-1} \sum_{m=0}^{p-1} \zeta^m S^m \in M_\Lambda(F)$. Then:
+
+\begin{itemize}
+\item $P_\zeta^2 = \pi_\zeta(e_H^2) = P_\zeta$;
+\item $S P_\zeta = P_\zeta S = \zeta^{-1} P_\zeta$, so for $\zeta_1 \ne \zeta_2$ in $\mu_p(F)$ we have
+$\zeta_1^{-1} P_{\zeta_1} P_{\zeta_2} = P_{\zeta_1} S P_{\zeta_2} =
+\zeta_2^{-1} P_{\zeta_1} P_{\zeta_2}$, forcing $P_{\zeta_1} P_{\zeta_2} = 0$;
+\item choosing $\zeta_0 \in \mu_p(F) \setminus \{1\}$ (as $|\mu_p(F)| = p \ge 2$), for every
+$1 \le m < p$ we have $\zeta_0^m \ne 1$ (since $p$ is prime) and multiplication by $\zeta_0$
+permutes $\mu_p(F)$, giving $\sum_{\zeta \in \mu_p(F)} \zeta^m = 0$, whereas at $m = 0$ the sum
+is $p \cdot 1_F$; hence $\sum_{\zeta \in \mu_p(F)} P_\zeta = I_\Lambda$.
+\end{itemize}
+
+Let $V_0 = F^\Lambda$ and set $d_\zeta = \dim_F \mathrm{im}(P_\zeta)$ for $\zeta \in \mu_p(F)$. The
+pairwise orthogonal idempotents $P_\zeta$ summing to $I_\Lambda$ give an $F$-linear direct-sum
+isomorphism $\bigoplus_{\zeta \in \mu_p(F)} \mathrm{im}(P_\zeta) \xrightarrow{\sim} V_0$, so
+\begin{equation}\label{eq:spec-sum}
+\sum_{\zeta \in \mu_p(F)} d_\zeta = |\Lambda|.
+\end{equation}
+
+Now let $(U, V)$ be the cyclic splitting datum of type $(r', s, t)$, and for a fixed
+$\zeta \in \mu_p(F)$ apply $\pi_\zeta$ entrywise to obtain block matrices $U_\zeta, V_\zeta$ over
+$M_\Lambda(F)$ satisfying $U_\zeta V_\zeta = D_{1, \zeta} = \mathrm{diag}(I_\Lambda^{r'}, P_\zeta^s)$,
+$V_\zeta U_\zeta = D_{2, \zeta} = \mathrm{diag}(P_\zeta^t)$, $D_{1, \zeta} U_\zeta = U_\zeta$, and
+$D_{2, \zeta} V_\zeta = V_\zeta$. Then $V_\zeta$ and $U_\zeta$ restrict to mutually inverse
+$F$-linear isomorphisms $\mathrm{im}(D_{1, \zeta}) \xrightarrow{\sim} \mathrm{im}(D_{2, \zeta})$
+between subspaces of $V_0^{r' + s}$ and $V_0^t$. Since
+$\mathrm{im}(D_{1, \zeta}) \cong V_0^{r'} \oplus \mathrm{im}(P_\zeta)^s$ and
+$\mathrm{im}(D_{2, \zeta}) \cong \mathrm{im}(P_\zeta)^t$, comparing $F$-dimensions yields
+\begin{equation}\label{eq:spec-dim}
+r' |\Lambda| + s d_\zeta = t d_\zeta \qquad \text{for all } \zeta \in \mu_p(F).
+\end{equation}
+
+Summing \eqref{eq:spec-dim} over all $p$ elements $\zeta \in \mu_p(F)$ and substituting \eqref{eq:spec-sum} gives
+$(p r' + s) |\Lambda| = t |\Lambda|$. Since $|\Lambda| \ge 1$, we obtain $t = p r' + s$.
+Substituting $t = p r' + s$ back into \eqref{eq:spec-dim} at $\zeta = 1 \in \mu_p(F)$ gives
+$r' |\Lambda| + s d_1 = (p r' + s) d_1$, hence $r' |\Lambda| = r' (p d_1)$. Since $r' \ge 1$, we
+conclude that $|\Lambda| = p d_1$, so $p \mid |\Lambda|$.
+\end{proof}
+
+We bundle the characteristic-$\ell$ argument into a single theorem that applies both after descent
+from characteristic zero and directly in non-modular positive characteristic.
+
+\begin{proposition}[Fixed-character obstruction in prime characteristic]\label{prop:charp-obs}
+
+Let $K$ be any field of prime characteristic $\ell$, let
+$n \ge 1$, let $p \ne \ell$ be a prime, and let $g_K \in \mathrm{Aut}_K(A_n(K))$ satisfy
+$g_K^p = \mathrm{id}$. Suppose there exists $(a, b) \in K^n \times K^n$ such that
+$\chi_{a, b}(g_K(z)) = \chi_{a, b}(z)$ for all $z \in Z(A_n(K))$. Then for all $r' \ge 1$ and
+$s, t \ge 0$, there is no cyclic splitting datum of type $(r', s, t)$ over
+$(K, A_n(K), p, p^{-1}, g_K)$.
+
+\end{proposition}
+
+\begin{proof}
+Suppose $(U, V)$ is such a datum. Let $F = \overline{K}$ be an algebraic closure of $K$,
+with inclusion $\iota : K \hookrightarrow F$; then $\mathrm{char}(F) = \ell$ and $p \cdot 1_F \ne 0$.
+Applying Proposition~\ref{prop:azumaya} to $(\iota(a), \iota(b)) \in F^n \times F^n$ yields a surjective
+$F$-algebra homomorphism $\rho : A_n(F) \to M_\Lambda(F)$ ($\Lambda = \{0, \dots, \ell - 1\}^n$)
+with $\ker(\rho) = I_{\iota(a), \iota(b)}$. Because $\rho(x_i^\ell) = \iota(a_i) I_\Lambda$ and
+$\rho(\partial_i^\ell) = \iota(b_i) I_\Lambda$, we have
+$\rho(\iota_{*}(z)) = \iota(\chi_{a, b}(z)) I_\Lambda$ for every $z \in Z(A_n(K))$.
+
+Extend $g_K$ to an $F$-algebra endomorphism $g_F : A_n(F) \to A_n(F)$ satisfying
+$g_F \circ \iota_{*} = \iota_{*} \circ g_K$ and $g_F^p = \mathrm{id}$. For each generator
+$u = x_i^\ell - \iota(a_i) = \iota_{*}(z_i)$ of $I_{\iota(a), \iota(b)}$, where
+$z_i = x_i^\ell - a_i \in Z(A_n(K))$ satisfies $\chi_{a, b}(z_i) = 0$, we have
+\[
+\rho(g_F(u)) = \rho(\iota_{*}(g_K(z_i))) = \iota\bigl(\chi_{a, b}(g_K(z_i))\bigr) I_\Lambda
+= \iota\bigl(\chi_{a, b}(z_i)\bigr) I_\Lambda = 0,
+\]
+and identically $\rho(g_F(\partial_i^\ell - \iota(b_i))) = 0$. Hence $g_F(\ker(\rho)) \subseteq
+\ker(\rho)$, so $g_F$ descends along the surjection $\rho$ to a unique $F$-algebra endomorphism
+$g_M : M_\Lambda(F) \to M_\Lambda(F)$ satisfying $g_M \circ \rho = \rho \circ g_F$ and
+$g_M^p = \mathrm{id}$. Pushing $(U, V)$ forward along $(\iota, \rho \circ \iota_{*})$ yields a cyclic
+splitting datum of type $(r', s, t)$ over $(F, M_\Lambda(F), p, p^{-1}, g_M)$ with $r' \ge 1$.
+Lemma~\ref{lem:skolem-spec}(2) then gives $p \mid |\Lambda| = \ell^n$. Since $p$ and $\ell$ are prime, Euclid's lemma
+forces $p \mid \ell$ and hence $p = \ell$, contradicting $p \ne \ell$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:proj-simple}--\ref{thm:free-iff} and Corollary~\ref{cor:symm}]
+Theorem~\ref{thm:proj-simple} follows directly from
+Proposition~\ref{prop:trace-morita}(1)--(2) (and Proposition~\ref{prop:pbw}(3) for right modules, detailed below).
+
+For Theorem~\ref{thm:k0-rank2}(1), let $k$ have characteristic zero, $n \ge 1$, $G \le \mathrm{Aut}_k(A_n(k))$ be
+finite and nontrivial, and $r \ge 1$. Suppose $\Phi : A_n(k)^r \oplus R^s \xrightarrow{\sim} R^t$
+($R = A_n(k)^G$). By Proposition~\ref{prop:trace-morita}(1) and Lemma~\ref{lem:cyc-restrict}, there exist a prime $p$, an element
+$g \in G$ with $g^p = \mathrm{id}$, and a cyclic splitting datum of type $(r', s, t)$ over $k$ with
+$r' \ge 1$. By Proposition~\ref{prop:descent}, this descends to a finite field $K$ of prime characteristic
+$\ell \ne p$ and $g_K \in \mathrm{Aut}_K(A_n(K))$ with $g_K^p = \mathrm{id}$. By Lemma~\ref{lem:revoy-center}(3), $g_K$
+fixes some central character $\chi_{a, b}$ on $Z(A_n(K))$, contradicting Proposition~\ref{prop:charp-obs}
+(\leandecl{charZero_grothendieck_obstruction}).
+
+For Theorem~\ref{thm:k0-rank2}(2), suppose $\Phi : A^{r_1} \oplus R^{s_1} \xrightarrow{\sim} A^{r_2} \oplus
+R^{s_2}$ with $A = A_n(k)$. By Proposition~\ref{prop:trace-morita}(2), choose $L \ge 0$ and a left $R$-module $Q$ with
+$A \oplus Q \cong R^L$. If $r_1 > r_2$, set $d = r_1 - r_2 \ge 1$ and add $Q^{r_2}$ to both sides
+of $\Phi$ to obtain $A^d \oplus R^{r_2 L + s_1} \cong R^{r_2 L + s_2}$, contradicting part (1); by
+symmetry $r_1 = r_2$. Adding $Q^{r_1}$ to both sides of $\Phi$ now yields
+$R^{r_1 L + s_1} \cong R^{r_1 L + s_2}$, represented by mutually inverse matrices over $R \subseteq
+A$. Extending scalars along $R \hookrightarrow A$ produces a left $A$-linear isomorphism
+$A^{r_1 L + s_1} \xrightarrow{\sim} A^{r_1 L + s_2}$, and applying Lemma~\ref{lem:ore}(3) in both directions
+yields $r_1 L + s_1 = r_1 L + s_2$, hence $s_1 = s_2$.
+
+For Theorem~\ref{thm:free-iff}, if $G = \{1\}$, then $R = A$ and $A$ is free of rank $1$ over $R$. Conversely,
+suppose $G$ is nontrivial and $A$ is a free left $R$-module with basis $\{b_i : i \in \mathcal{I}\}$.
+Since $A$ is finitely generated over $R$ by Theorem~\ref{thm:proj-simple}, a finite generating set involves only
+finitely many basis indices, so $\mathcal{I}$ is finite of some cardinality $t \ge 0$, giving
+$A^1 \oplus R^0 \cong A \cong R^t$ and contradicting Theorem~\ref{thm:k0-rank2}(1)
+(\leandecl{not_module_free_of_obstruction}). To deduce the right-module equivalence, let
+$\varepsilon : A \xrightarrow{\sim} A^{\mathrm{op}}$ be the $k$-algebra isomorphism of Proposition~\ref{prop:pbw}(3), and let $G' \le \mathrm{Aut}_k(A)$ be the conjugate subgroup of automorphisms
+$g'(w) = \varepsilon^{-1}(\varepsilon(w)^g)$ (\leandecl{oppSubgroup}). Then $|G'| = |G|$ (so $G'$ is trivial
+if and only if $G$ is trivial), $\varepsilon$ restricts to a ring isomorphism
+$A^{G'} \xrightarrow{\sim} (A^G)^{\mathrm{op}}$ (\leandecl{opp_invariant_ringEquiv}), and $\varepsilon$
+intertwines the left $A^{G'}$-action on $A$ with the right $A^G$-action on $A$. Hence $A$ is a free
+right $A^G$-module if and only if $A$ is a free left $A^{G'}$-module, which holds if and only if
+$G' = \{1\}$, i.e., $G = \{1\}$. This proves both \leandecl{weyl_free_over_invariants_iff} and
+\leandecl{mathoverflow_459677}.
+
+For Corollary~\ref{cor:symm}, each $\sigma \in S_n$ induces a $k$-algebra automorphism \leandecl{permAut} sending
+$x_i \mapsto x_{\sigma(i)}$ and $\partial_i \mapsto \partial_{\sigma(i)}$; comparing PBW
+coefficients of $x_i = m_k(\delta_i, 0)$ shows that the resulting group homomorphism
+$S_n \to \mathrm{Aut}_k(A_n(k))$ is an isomorphism onto \leandecl{symmetricSubgroup}
+(\leandecl{symmetricSubgroupEquiv}), of cardinality $n! \ge 2$ for $n \ge 2$. Applying Theorems~\ref{thm:proj-simple}--\ref{thm:free-iff}
+completes the proof.
+\end{proof}
+
+\section{Sharp Minimum Number of Generators over the Fixed Ring}\label{sec:generators}
+
+We now prove Theorem~\ref{thm:min-gen}. The lower bound works uniformly in any characteristic under the
+full-trace-ideal and non-freeness hypotheses, so it will also supply the generator bounds in
+Theorem~\ref{thm:charp}(2)--(3).
+
+\begin{proposition}[Universal minimum generator lower bound]\label{prop:gen-lower}
+
+Let $k$ be any field, $n \ge 0$, and
+$G \le \mathrm{Aut}_k(A_n(k))$ a finite subgroup such that $(k, n, G)$ has full trace ideal and
+$A_n(k)$ is not a free left $A_n(k)^G$-module. If $A_n(k)$ can be generated as a left
+$A_n(k)^G$-module by $m$ elements, then $m \ge |G| + 1$.
+
+\end{proposition}
+
+\begin{proof}
+Write $A = A_n(k)$, $R = A^G$, $B = A \rtimes G$, and $e_G = |G|^{-1} \sum_{g \in G} g$,
+and fix a trace decomposition $\sum_{l=1}^L u_l e_G v_l = 1$ with $a_l = \rho_G(v_l)$. An
+$m$-element generating set determines a surjective left $R$-linear map $p : R^m \to A$,
+$p(f_1, \dots, f_m) = \sum_{j=1}^m f_j \gamma_j$. Since $A$ is projective over $R$ by Proposition~\ref{prop:trace-morita}(2), $p$ admits a left $R$-linear section $s : A \to R^m$ with $p \circ s = \mathrm{id}_A$. As
+in Proposition~\ref{prop:trace-morita}(3), set
+\[
+P_j = \sum_{l=1}^L u_l e_G \, s(a_l)_j \, e_G \in B, \qquad
+Q_j = e_G \gamma_j \in B \qquad (1 \le j \le m),
+\]
+so that $P_j e_G = P_j$, $e_G Q_j = Q_j$, $\sum_{j=1}^m P_j Q_j = 1$, and
+$e_G w P_j = e_G \, s(w)_j$ for all $w \in A$.
+
+Put $\Sigma_G = |G| e_G = \sum_{g \in G} g \in B$. Observe that $\Sigma_G e_G = \Sigma_G$ and that
+every $x \in B$ satisfying $x e_G = x$ has constant $G$-coefficients and therefore equals
+$x_1 \Sigma_G$ (identifying the left $A$-module $B e_G$ with $A$). Regard $B$ as a left $A$-module
+via left multiplication by $A \subseteq B$, and define left $A$-linear maps
+$\pi_B : A^m \to B$ and $\sigma_B : B \to A^m$ by
+\[
+\pi_B(f_1, \dots, f_m) = \sum_{j=1}^m f_j \Sigma_G Q_j, \qquad
+\sigma_B(x)_j = (x P_j)_1.
+\]
+
+For every $x \in B$, since $(x P_j) e_G = x P_j$, we have $(x P_j)_1 \Sigma_G = x P_j$, and hence
+$\pi_B(\sigma_B(x)) = \sum_{j=1}^m x P_j Q_j = x$. Setting $K = \ker(\pi_B)$, we obtain a left
+$A$-linear direct-sum isomorphism $B \oplus K \xrightarrow{\sim} A^m$. Because $B \cong A^{|G|}$ as
+a left $A$-module, Lemma~\ref{lem:ore}(3) yields $|G| \le m$, and moreover if $|G| = m$ then $K = 0$.
+
+Assume for a contradiction that $m = |G|$, so $K = 0$ and $\sigma_B \circ \pi_B = \mathrm{id}_{A^m}$.
+For any $f = (f_1, \dots, f_m) \in R^m$, each $f_j \in R$ commutes with $\Sigma_G$ and $e_G$, so
+$\pi_B(f) = \sum_{j=1}^m \Sigma_G f_j e_G \gamma_j = \Sigma_G p(f)$, and therefore for every
+$1 \le j \le m$,
+\begin{align*}
+f_j &= \sigma_B(\pi_B(f))_j = \bigl(\Sigma_G p(f) P_j\bigr)_1
+= \bigl(|G| e_G p(f) P_j\bigr)_1 \\
+&= \bigl(|G| e_G s(p(f))_j\bigr)_1 = \bigl(\Sigma_G s(p(f))_j\bigr)_1 = s(p(f))_j.
+\end{align*}
+
+Thus $s \circ p = \mathrm{id}_{R^m}$ as well, so $p : R^m \xrightarrow{\sim} A$ is a left
+$R$-linear isomorphism and $A$ is free over $R$, contradicting our hypothesis. Hence
+$m \ge |G| + 1$.
+\end{proof}
+
+\begin{lemma}[Three-generator construction for Weyl involutions]\label{lem:three-gen}
+
+Let $k$ be a field with $\mathrm{char}(k) \ne 2$, let $n \ge 1$,
+and let $G = \{1, \sigma\} \le \mathrm{Aut}_k(A_n(k))$ with $\sigma^2 = \mathrm{id}$. If there
+exist $u, d \in A_n(k)$ such that $\sigma(u) = -u$, $\sigma(d) = -d$, and $[d, u] = 1$, then
+$\{1, u, d\}$ generates $A_n(k)$ as a left $A_n(k)^G$-module.
+
+\end{lemma}
+
+\begin{proof}
+Every $w \in A_n(k)$ decomposes into its $\sigma$-even and $\sigma$-odd parts
+$w_+ = \tfrac{1}{2}(w + \sigma(w))$ and $w_- = \tfrac{1}{2}(w - \sigma(w))$, satisfying
+$w = w_+ + w_-$, $\sigma(w_+) = w_+$, and $\sigma(w_-) = -w_-$. Then $w_+ \in A_n(k)^G$, and both
+$w_- d$ and $-w_- u$ lie in $A_n(k)^G$ because $\sigma(w_- d) = (-w_-)(-d) = w_- d$ and
+$\sigma(-w_- u) = -(-w_-)(-u) = -w_- u$. Finally,
+\[
+w_+ \cdot 1 + (w_- d) \cdot u + (-w_- u) \cdot d = w_+ + w_-(d u - u d) = w_+ + w_- = w,
+\]
+showing $A_n(k) = A_n(k)^G \cdot 1 + A_n(k)^G \cdot u + A_n(k)^G \cdot d$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:min-gen}]
+Part (1) follows from Proposition~\ref{prop:trace-morita}(1), Theorem~\ref{thm:free-iff}, and Proposition~\ref{prop:gen-lower}.
+For part (2), let $n \ge 1$ and $G = \{\pm 1\}$ (\leandecl{signSubgroup}), generated by the involution
+$\sigma(x_i) = -x_i$, $\sigma(\partial_i) = -\partial_i$ (\leandecl{signNegAut}). Since $n \ge 1$ and
+$\mathrm{char}(k) \ne 2$, $\sigma \ne 1$ and $|G| = 2$ (\leandecl{signSubgroup_card}). Applying Lemma~\ref{lem:three-gen}
+with $u = x_1$ and $d = \partial_1$ ($[\partial_1, x_1] = 1$) gives
+$\mu_{A_n(k)^G}(A_n(k)) \le 3$, while part (1) precludes generation by $2$ elements. For part (3),
+let $n = 2$ and $G = S_2 = \{1, \sigma\}$, where $\sigma$ swaps $(x_1, \partial_1)$ and
+$(x_2, \partial_2)$. Put $u = \tfrac{1}{2}(x_1 - x_2)$ and $d = \partial_1 - \partial_2$; then
+$\sigma(u) = -u$, $\sigma(d) = -d$, and $[d, u] = \tfrac{1}{2}\bigl([\partial_1, x_1] +
+[\partial_2, x_2]\bigr) = 1$, so Lemma~\ref{lem:three-gen} gives $\mu_{A_2(k)^{S_2}}(A_2(k)) \le 3$, and part (1)
+gives $\mu_{A_2(k)^{S_2}}(A_2(k)) \ge |S_2| + 1 = 3$.
+\end{proof}
+
+\section{Positive Characteristic: Modular Freeness versus Non-Modular Persistence}\label{sec:charp}
+
+\subsection{Modular Artin--Schreier freeness of rank \texorpdfstring{$p^n$}{p\textasciicircum n}}
+
+Let $k$ be any field of prime characteristic $p > 0$ and let $n \ge 1$. Because
+$\mathbb{F}_p \subseteq k$, each vector $v = (v_1, \dots, v_n) \in \mathbb{F}_p^n$ defines a
+$k$-algebra automorphism $g_v \in \mathrm{Aut}_k(A_n(k))$ by $g_v(x_i) = x_i + v_i$ and
+$g_v(\partial_i) = \partial_i$ (\leandecl{artinSchreierAut}), and $v \mapsto g_v$ is a group isomorphism from
+$(\mathbb{Z}/p\mathbb{Z})^n$ onto $G =$ \leandecl{artinSchreierSubgroup} of order $p^n \ge p \ge 2$
+(\leandecl{artinSchreierSubgroup_card}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:charp}(1) (\leandecl{artinSchreier_free_and_iso})]
+Set $A = A_n(k)$, $R = A^G$, and introduce
+the Artin--Schreier polynomials $y_i = x_i^p - x_i \in A$ ($1 \le i \le n$). For every
+$v \in \mathbb{F}_p^n$, Fermat's little theorem $v_i^p = v_i$ and characteristic $p$ yield
+\[
+g_v(y_i) = (x_i + v_i)^p - (x_i + v_i) = x_i^p + v_i^p - x_i - v_i = y_i,
+\]
+so $y_i \in R$, and clearly $\partial_i \in R$. Moreover, $[y_i, y_j] = 0$,
+$[-\partial_i, -\partial_j] = 0$, and because $x_j^p \in Z(A)$ (Lemma~\ref{lem:revoy-center}(1)),
+\[
+[-\partial_i, y_j] = -\partial_i (x_j^p - x_j) + (x_j^p - x_j) \partial_i
+= [\partial_i, x_j] = \delta_{ij}.
+\]
+
+Thus there is a $k$-algebra homomorphism $\varphi : A \to R$ sending $x_i \mapsto y_i$ and
+$\partial_i \mapsto -\partial_i$.
+
+Write $\Lambda = \{0, 1, \dots, p - 1\}^n$. For each $c \in \Lambda$ and $q = (\gamma, \eta) \in
+I_n$, set
+\[
+x^c = \prod_{i=1}^n x_i^{c_i} \in A, \qquad
+\mu_R(q) = \left(\prod_{i=1}^n y_i^{\gamma_i}\right)
+\left(\prod_{i=1}^n \partial_i^{\eta_i}\right) \in R, \qquad
+b_{c, q} = \mu_R(q) \, x^c \in A.
+\]
+
+The map $\beta : \Lambda \times I_n \to I_n$, $\beta(c, (\gamma, \eta)) = (p \gamma + c, \eta)$, is
+a bijection by Euclidean division by $p$. Expanding $y_i^{\gamma_i} = x_i^{p \gamma_i} + u_i$ with
+$u_i \in \mathcal{F}_{p \gamma_i - 1}(A)$ (for $\gamma_i \ge 1$) and applying Proposition~\ref{prop:filt-simple}(1)
+shows that every element in the PBW support of $b_{c, q} - m_k(\beta(c, q))$ has Bernstein degree
+strictly less than $|\beta(c, q)|$. By upper-triangular induction on Bernstein degree, the family
+$\{b_{c, q} : (c, q) \in \Lambda \times I_n\}$ spans $A$ over $k$; and for any nontrivial finite
+$k$-linear combination $\sum f_{c, q} b_{c, q}$, picking $(c_0, q_0)$ in the support with
+$\beta(c_0, q_0)$ maximal under $\prec$ yields PBW coefficient $f_{c_0, q_0} \ne 0$ at
+$\beta(c_0, q_0)$, so $\{b_{c, q}\}$ is a $k$-basis of $A$.
+
+We claim that an element $w = \sum_{c, q} \lambda_{c, q} b_{c, q} \in A$ belongs to $R$ if and only
+if $\lambda_{c, q} = 0$ for all $c \ne 0$. Sufficiency is immediate since $b_{0, q} = \mu_R(q) \in
+R$. Conversely, suppose $w \in R$ has $\lambda_{c, q} \ne 0$ for some $c \ne 0$. Choose an index
+$i_0$ such that the set $\mathcal{B} = \{(c, q) : \lambda_{c, q} \ne 0 \text{ and } c_{i_0} > 0\}$
+is nonempty, and pick $(c_0, q_0) \in \mathcal{B}$ maximizing $c_{0, i_0} \in \{1, \dots, p - 1\}$.
+Apply the elementary translation $g_0 = g_{\delta_{i_0}} \in G$, which fixes every $\mu_R(q) \in R$
+and every $x_j$ ($j \ne i_0$) while mapping $x_{i_0} \mapsto x_{i_0} + 1$. Thus
+\[
+0 = g_0(w) - w = \sum_{c, q} \lambda_{c, q} \sum_{m=0}^{c_{i_0} - 1} \binom{c_{i_0}}{m}
+b_{c[i_0 \mapsto m], q},
+\]
+where $c[i_0 \mapsto m]$ replaces the $i_0$-th entry of $c$ by $m$. Let
+$c' = c_0[i_0 \mapsto c_{0, i_0} - 1]$. A term $(c, q, m)$ contributes to $b_{c', q_0}$ only if
+$q = q_0$, $c_j = c_{0, j}$ for $j \ne i_0$, and $c_{0, i_0} - 1 = m < c_{i_0} \le c_{0, i_0}$ (by
+maximality of $c_{0, i_0}$ on $\mathcal{B}$), which forces $c = c_0$ and $m = c_{0, i_0} - 1$. The
+unique coefficient of $b_{c', q_0}$ in $g_0(w) - w$ is therefore
+$\lambda_{c_0, q_0} \binom{c_{0, i_0}}{c_{0, i_0} - 1} = \lambda_{c_0, q_0} c_{0, i_0}$, which is
+nonzero in $k$ because $1 \le c_{0, i_0} < p$ and $\mathrm{char}(k) = p$, a contradiction.
+
+It follows that $\{\mu_R(q) : q \in I_n\}$ is a $k$-basis of $R$. Consequently:
+
+\begin{itemize}
+\item Each element $w = \sum_{c, q} \lambda_{c, q} \mu_R(q) x^c \in A$ decomposes uniquely as
+$\sum_{c \in \Lambda} r_c x^c$ with coefficients $r_c = \sum_q \lambda_{c, q} \mu_R(q) \in R$, so
+$\{x^c : c \in \Lambda\}$ is a
+free left $R$-basis of $A$ of cardinality $|\Lambda| = p^n$.
+\item Since $\varphi(m_k(\gamma, \eta)) = (-1)^{\sum_i \eta_i} \mu_R(\gamma, \eta)$ carries the PBW
+$k$-basis of $A$ bijectively (up to signs $\pm 1$) onto the $k$-basis $\{\mu_R(q)\}$ of $R$,
+$\varphi : A_n(k) \xrightarrow{\sim} A_n(k)^G$ is a $k$-algebra isomorphism.
+\end{itemize}
+\end{proof}
+
+\subsection{Non-modular positive-characteristic persistence for \texorpdfstring{$\{\pm 1\}$}{\{+-1\}} and \texorpdfstring{$S_n$}{Sn}}
+
+In prime characteristic $p > 0$, the Weyl algebra $A_n(k)$ is no longer simple (having the large
+polynomial center $Z(A_n(k))$), so Montgomery's simplicity theorem (Lemma~\ref{lem:montgomery}) does not apply.
+Nevertheless, for both $G = \{\pm 1\}$ ($p \ne 2$, $n \ge 1$) and $G = S_n$ ($p \nmid n!$,
+$n \ge 2$), the skew group ring $B = A_n(k) \rtimes G$ \emph{still} has full trace ideal $B e_G B = B$
+(so $A_n(k)$ and $A_n(k)^G$ remain Morita equivalent).
+
+\begin{lemma}[Full trace ideal in non-modular positive characteristic]\label{lem:charp-trace}
+
+Let $k$ be a field
+of prime characteristic $p > 0$.
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item If $p \ne 2$ and $n \ge 1$, then $(k, n, \{\pm 1\})$ has full trace ideal; explicitly,
+$e_G + \partial_1 e_G x_1 - x_1 e_G \partial_1 = 1$ in $A_n(k) \rtimes \{\pm 1\}$.
+\item If $n \ge 2$ and $p \nmid n!$, then $(k, n, S_n)$ has full trace ideal:
+$1 \in B e_{S_n} B$ in $B = A_n(k) \rtimes S_n$.
+\end{enumerate}
+
+\end{lemma}
+
+\begin{proof}
+(1) Write $G = \{1, \sigma\}$ with $\sigma(x_i) = -x_i$, $\sigma(\partial_i) = -\partial_i$,
+and $e_G = \tfrac{1}{2}(1 + \sigma)$. Using $\sigma x_1 = -x_1 \sigma$ and
+$\sigma \partial_1 = -\partial_1 \sigma$,
+\[
+\partial_1 e_G x_1 - x_1 e_G \partial_1 = \tfrac{1}{2}[\partial_1, x_1] \cdot 1
+- \tfrac{1}{2}[\partial_1, x_1] \cdot \sigma = \tfrac{1}{2}(1 - \sigma),
+\]
+so $e_G + \partial_1 e_G x_1 - x_1 e_G \partial_1 = \tfrac{1}{2}(1 + \sigma) +
+\tfrac{1}{2}(1 - \sigma) = 1$.
+
+(2) Since $p$ is prime and $p \nmid n!$, we have $p > n \ge 2$, and $|S_n| = n!$ is invertible in
+$k$. First extend scalars to an algebraic closure $F = \overline{k}$ (also of characteristic $p$),
+setting $A_F = A_n(F)$, $Z_F = Z(A_F) = F[x_1^p, \dots, x_n^p, \partial_1^p, \dots, \partial_n^p]$,
+$B_F = A_F \rtimes S_n$, and $I_F = B_F e_{S_n} B_F$. Note that $A_F$ is a free $Z_F$-module of
+rank $p^{2n}$ with basis $\{m_F(\mu, \nu) : (\mu, \nu) \in \Lambda \times \Lambda\}$ (where
+$\Lambda = \{0, \dots, p - 1\}^n$), so $B_F$ is a free $Z_F$-module of finite rank $n! \, p^{2n}$
+with basis $\{m_F(\mu, \nu) \sigma : \sigma \in S_n,\; (\mu, \nu) \in \Lambda \times \Lambda\}$.
+
+We prove $1 \in I_F$. Suppose not; then $J = \{z \in Z_F : z \in I_F\}$ is a proper ideal of $Z_F$,
+hence lies in a maximal ideal $\mathfrak{m} \subset Z_F$. Since $Z_F$ is a finitely generated
+$F$-algebra and $F$ is algebraically closed, Zariski's lemma gives $Z_F / \mathfrak{m} \cong F$,
+yielding a character $\chi = \chi_{a_0, b_0} : Z_F \to F$ vanishing on $J$. Let
+$\mathcal{O} = \{(a_0 \circ \sigma, b_0 \circ \sigma) : \sigma \in S_n\} \subseteq F^n \times F^n$
+be the finite $S_n$-orbit of $(a_0, b_0)$, and note $\chi_{a_0 \circ \sigma, b_0 \circ \sigma}
+(\tau(z)) = \chi_{a_0 \circ (\sigma \tau), b_0 \circ (\sigma \tau)}(z)$ for all $\sigma, \tau \in
+S_n$ and $z \in Z_F$.
+
+\emph{Claim.} For every $(a, b) \in \mathcal{O}$, there exists $y_{a, b} \in I_F$ such that $\chi_{a, b}$
+vanishes on every $Z_F$-basis coordinate of $y_{a, b} - 1$.
+
+To prove the claim, choose $\alpha_i, \beta_i \in F$ with $\alpha_i^p = a_i$ and $\beta_i^p = b_i$,
+and compose the canonical $(0, 0)$ matrix representation $\rho_1 : A_F \to M_\Lambda(F)$
+($x_i \mapsto S_i$, $\partial_i \mapsto T_i$) with the translation automorphism
+$x_i \mapsto x_i + \alpha_i$, $\partial_i \mapsto \partial_i + \beta_i$ to obtain a surjective
+$F$-algebra homomorphism $\rho : A_F \to M_\Lambda(F)$ with $\rho(z) = \chi_{a, b}(z) I_\Lambda$
+for all $z \in Z_F$. If $\sigma \in S_n$ stabilizes $(a, b)$, then $(\alpha_{\sigma(i)} -
+\alpha_i)^p = a_{\sigma(i)} - a_i = 0$ gives $\alpha_{\sigma(i)} = \alpha_i$ and similarly
+$\beta_{\sigma(i)} = \beta_i$, so $\rho(\sigma(w)) = P_\sigma \rho(w) P_\sigma^{-1}$, where
+$P_\sigma \in \mathrm{GL}_\Lambda(F)$ is the coordinate-permutation matrix satisfying
+$P_\sigma E_{u, v} P_\sigma^{-1} = E_{u \circ \sigma^{-1}, v \circ \sigma^{-1}}$. Because $n < p$,
+the index $v_0 = (0, 1, \dots, n - 1) \in \Lambda$ has pairwise distinct entries, so
+$v_0 \circ \sigma^{-1} \ne v_0$ for every $\sigma \in S_n \setminus \{1\}$ (the $S_n$-orbit of the
+basis vector $e_{v_0}$ affords the regular representation of $S_n$). Choose a central cutoff
+$z_0 \in Z_F$ with $\chi_{a, b}(z_0) = 1$ and $\chi_{a, b}(\sigma(z_0)) = 0$ for every
+$\sigma \in S_n$ with $(a \circ \sigma, b \circ \sigma) \ne (a, b)$, lift each matrix unit
+$E_{w, v_0}$ to $\widetilde{a}_w \in A_F$ and each $E_{v_0, w}$ to $\widetilde{b}_w \in A_F$, and
+set
+\[
+y_{a, b} = |S_n| \sum_{w \in \Lambda} \widetilde{a}_w \, e_{S_n} \, (z_0 \widetilde{b}_w) \in I_F.
+\]
+
+We compute $\rho\bigl((y_{a, b})_\sigma\bigr) = \sum_{w \in \Lambda} E_{w, v_0}
+\rho(\sigma(z_0)) \rho(\sigma(\widetilde{b}_w))$ for each $\sigma \in S_n$:
+
+\begin{itemize}
+\item for $\sigma = 1$, it equals $\sum_{w \in \Lambda} E_{w, v_0} E_{v_0, w} = \sum_{w \in \Lambda}
+E_{w, w} = I_\Lambda = \rho(1)$;
+\item for $\sigma$ not stabilizing $(a, b)$, $\rho(\sigma(z_0)) = \chi_{a, b}(\sigma(z_0)) I_\Lambda =
+0$, so the sum is $0$;
+\item for $\sigma \ne 1$ stabilizing $(a, b)$, $\rho(\sigma(\widetilde{b}_w)) =
+E_{v_0 \circ \sigma^{-1}, w \circ \sigma^{-1}}$ and $E_{w, v_0} E_{v_0 \circ \sigma^{-1},
+w \circ \sigma^{-1}} = 0$ since $v_0 \ne v_0 \circ \sigma^{-1}$, so the sum is again $0$.
+\end{itemize}
+
+Thus $\rho\bigl((y_{a, b} - 1)_\sigma\bigr) = 0$ for every $\sigma \in S_n$. Since the $p^{2n}$
+elements $\{\rho(m_F(\mu, \nu))\}$ span $M_\Lambda(F)$ of dimension $p^{2n}$, they are $F$-linearly
+independent, so $\chi_{a, b}$ vanishes on every $Z_F$-coordinate of $y_{a, b} - 1$, proving the
+claim.
+
+Next, for each $(a, b) \in \mathcal{O}$, choose a Lagrange interpolant $c_{a, b} \in Z_F$ with
+$\chi_{a, b}(c_{a, b}) = 1$ and $\chi_{a', b'}(c_{a, b}) = 0$ for all
+$(a', b') \in \mathcal{O} \setminus \{(a, b)\}$, and glue the local elements into
+$Y = \sum_{(a, b) \in \mathcal{O}} c_{a, b} y_{a, b} \in I_F$. Let
+$I_0 = \bigcap_{(a, b) \in \mathcal{O}} \ker(\chi_{a, b}) \subseteq \mathfrak{m}$; then $I_0$ is an
+$S_n$-invariant ideal of $Z_F$, and every $Z_F$-basis coordinate of $1 - Y$ lies in $I_0$. Let
+$\{e_\alpha\}$ denote our finite free $Z_F$-basis of $B_F$ (containing $e_{\alpha_0} = 1$). Because
+$I_0$ is $S_n$-invariant and $Z_F$ is central in $A_F$, expanding each right product
+$e_\alpha (1 - Y) = \sum_\beta M_{\alpha, \beta} e_\beta$ yields a matrix $M$ with all entries in
+$I_0$. Put $A_{\mathrm{mat}} = I - M$ and $d = \det(A_{\mathrm{mat}}) \in Z_F$. On the one hand,
+since $M_{\alpha, \beta} \in I_0 \subseteq \ker(\chi)$, applying $\chi$ gives
+$\chi(d) = \det(I) = 1$. On the other hand, $\sum_\beta (A_{\mathrm{mat}})_{\alpha, \beta} e_\beta
+= e_\alpha - e_\alpha (1 - Y) = e_\alpha Y$, so multiplying on the left by the adjugate identity
+$\mathrm{adj}(A_{\mathrm{mat}}) A_{\mathrm{mat}} = d I$ at row $\alpha_0$ gives
+\[
+d = d \, e_{\alpha_0} = \left(\sum_\gamma \mathrm{adj}(A_{\mathrm{mat}})_{\alpha_0, \gamma}
+e_\gamma\right) Y \in I_F.
+\]
+
+Thus $d \in J$, so $\chi(d) = 0$, contradicting $\chi(d) = 1$. Therefore $1 \in I_F$, say
+$\sum_{l=1}^{L_F} u_l e_{S_n} v_l = 1$ in $B_F$.
+
+Finally, choose any $k$-linear retraction $\mathrm{ret} : F \to k$ with $\mathrm{ret}(1) = 1$ (since
+$F$ is a $k$-vector space and $1 \ne 0$). Expanding each $u_l = \sum_i \xi_{l, i} u'_{l, i}$ and
+$v_l = \sum_j \eta_{l, j} v'_{l, j}$ with $\xi_{l, i}, \eta_{l, j} \in F$ and
+$u'_{l, i}, v'_{l, j} \in B = A_n(k) \rtimes S_n$, and applying $\mathrm{ret}$ to each PBW
+coefficient, produces the finite decomposition
+$\sum_{l, i, j} \bigl(\mathrm{ret}(\xi_{l, i} \eta_{l, j}) u'_{l, i}\bigr) e_{S_n} v'_{l, j} = 1$
+in $B$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:charp}(2)--(3)]
+For part (2), assume $p \ne 2$ and $n \ge 1$, and set
+$G = \{\pm 1\}$ (\leandecl{signSubgroup}, $|G| = 2$). By Lemma~\ref{lem:charp-trace}(1) and Proposition~\ref{prop:trace-morita}(2), $A_n(k)$ is
+finitely generated projective over $A_n(k)^G$. Given any isomorphism
+$\Phi : A_n(k)^r \oplus (A_n(k)^G)^s \xrightarrow{\sim} (A_n(k)^G)^t$ with $r \ge 1$, Lemma~\ref{lem:cyc-restrict}
+produces a prime $q$ with $q \cdot 1_k \ne 0$ (so $q \ne p$; here $q = 2$), an element $g \in G$
+with $g^q = \mathrm{id}$, and a cyclic splitting datum of type $(r', s, t)$ with $r' \ge 1$. Since
+$g(x_i) = \pm x_i$ and $g(\partial_i) = \pm \partial_i$, we have $g(x_i^p) = (\pm 1)^p x_i^p$ and
+$g(\partial_i^p) = (\pm 1)^p \partial_i^p$, so $g$ fixes the origin character
+$\chi_{0, 0} : Z(A_n(k)) \to k$, contradicting Proposition~\ref{prop:charp-obs}. Hence no such $\Phi$ exists,
+$A_n(k)$ is not free over $A_n(k)^G$, Proposition~\ref{prop:gen-lower} gives $\mu_{A_n(k)^G}(A_n(k)) \ge 3$, and
+Lemma~\ref{lem:three-gen} gives $\mu_{A_n(k)^G}(A_n(k)) \le 3$.
+
+For part (3), assume $n \ge 2$ and $p \nmid n!$, and set $G = S_n$ (\leandecl{symmetricSubgroup},
+$|G| = n! \ge 2$). By Lemma~\ref{lem:charp-trace}(2) and Proposition~\ref{prop:trace-morita}(2), $A_n(k)$ is finitely generated
+projective over $A_n(k)^{S_n}$. Given any isomorphism
+$\Phi : A_n(k)^r \oplus (A_n(k)^{S_n})^s \xrightarrow{\sim} (A_n(k)^{S_n})^t$ with $r \ge 1$, Lemma~\ref{lem:cyc-restrict} produces a prime $q \ne p$, an element $g = g_\sigma \in G$ ($\sigma \in S_n$) with
+$g^q = \mathrm{id}$, and a cyclic splitting datum of type $(r', s, t)$ with $r' \ge 1$. Since
+$g(x_i^p) = x_{\sigma(i)}^p$ and $g(\partial_i^p) = \partial_{\sigma(i)}^p$, $g$ fixes the origin
+character $\chi_{0, 0} : Z(A_n(k)) \to k$, contradicting Proposition~\ref{prop:charp-obs}. Hence no such $\Phi$
+exists, $A_n(k)$ is not free over $A_n(k)^{S_n}$, and Proposition~\ref{prop:gen-lower} yields
+$\mu_{A_n(k)^{S_n}}(A_n(k)) \ge n! + 1$.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+All definitions, intermediate lemmas, and main theorems of this paper have been formalized and
+mechanically verified in Lean~4 against Mathlib~\cite{Mat20} in the single self-contained
+$8{,}945$-line source file \texttt{Mathoverflow459677.lean} (namespace
+\texttt{Mathoverflow459677}), importing $18$ selective Mathlib modules ($6$ public and $12$
+private).
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item \emph{Definition fidelity and generality.} The Weyl algebra \leandecl{WeylAlgebra} is defined
+directly as the quotient algebra of \texttt{FreeAlgebra} on two copies of \texttt{Fin n} by the
+three-constructor inductive relation \leandecl{WeylRel}, and \leandecl{invariantSubalgebra} is the
+literal pointwise fixed subalgebra $\{a \in A_n(k) : \forall g \in G,\, g(a) = a\}$ for an
+arbitrary subgroup $G$ of the $k$-algebra automorphism group of $A_n(k)$. The concrete subgroups
+\leandecl{symmetricSubgroup}, \leandecl{signSubgroup}, and \leandecl{artinSchreierSubgroup} are
+defined purely by their action on the generators \leandecl{weylX} and \leandecl{weylD}, and all
+nine public definitions are free of tactic blocks. Both \leandecl{WeylAlgebra} and all nine
+exported theorems are universe polymorphic in the base field $k$.
+\item \emph{Axiom footprint and verification discipline.} Every exported theorem depends solely on
+the three standard foundational axioms of Lean~4 (\texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}), with zero unproved goals, zero custom axioms, zero reflection or native
+evaluation steps, and zero local resource-limit overrides, compiling cleanly with warnings treated
+as errors.
+\end{enumerate}
+
+Table~\ref{tab:arch} summarizes the modular architecture of \texttt{Mathoverflow459677.lean}
+($18$ public declarations and $217$ private declarations, for $235$ declarations in total), and
+Table~\ref{tab:decls} maps all $18$ public definitions and exported theorems to their exact line
+numbers and paper statements, while Table~\ref{tab:internal} indexes the principal internal
+propositions and lemmas.
+
+\begin{table}[htbp]
+\centering
+\caption{Modular architecture of \texttt{Mathoverflow459677.lean}.}\label{tab:arch}
+\small
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Component & Lines & Public & Private & Paper reference \\
+\midrule
+Public definitions & 65--212 & 9 & 0 & Section~\ref{sec:intro} \\
+Module 1: PBW, simplicity, left Ore rank & 213--1853 & 0 & 109 & Section~\ref{sec:pbw} \\
+Module 2: Skew group ring and Morita lift & 1854--3343 & 0 & 52 & Section~\ref{sec:morita} \\
+Module 3: Zariski finite-field descent & 3344--3711 & 0 & 5 & Section~\ref{sec:descent} \\
+Module 4: Revoy center, Azumaya, spectral proof & 3712--5709 & 0 & 18 & Section~\ref{sec:azumaya} \\
+Module 5: Generators and char-$p$ dichotomy & 5710--8198 & 0 & 31 & Sections~\ref{sec:generators}--\ref{sec:charp} \\
+Module 6: Exported main theorems & 8199--8943 & 9 & 2 & Section~\ref{sec:intro} \\
+\midrule
+Total & 1--8945 & 18 & 217 & 235 declarations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Public definitions and exported theorems in \texttt{Mathoverflow459677.lean}.}\label{tab:decls}
+\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Declaration & Kind & Line & Paper reference \\
+\midrule
+\leandecl{WeylRel} & \texttt{inductive} & 70 & Section~\ref{sec:intro} \\
+\leandecl{WeylAlgebra} & \texttt{abbrev} & 84 & Section~\ref{sec:intro} \\
+\leandecl{weylX} & \texttt{def} & 88 & Section~\ref{sec:intro} \\
+\leandecl{weylD} & \texttt{def} & 92 & Section~\ref{sec:intro} \\
+\leandecl{invariantSubalgebra} & \texttt{def} & 97 & Section~\ref{sec:intro} \\
+\leandecl{symmetricSubgroup} & \texttt{def} & 112 & Corollary~\ref{cor:symm}, Theorem~\ref{thm:charp}(3) \\
+\leandecl{signSubgroup} & \texttt{def} & 130 & Theorem~\ref{thm:min-gen}(2), Theorem~\ref{thm:charp}(2) \\
+\leandecl{artinSchreierSubgroup} & \texttt{def} & 166 & Theorem~\ref{thm:charp}(1) \\
+\leandecl{IsGeneratedByAtMost} & \texttt{def} & 209 & Theorems~\ref{thm:min-gen} and~\ref{thm:charp} \\
+\midrule
+\leandecl{weyl_invariant_projective_and_simple} & \texttt{theorem} & 8205 & Theorem~\ref{thm:proj-simple} \\
+\leandecl{weyl_grothendieck_rank_two_obstruction} & \texttt{theorem} & 8336 & Theorem~\ref{thm:k0-rank2} \\
+\leandecl{weyl_free_over_invariants_iff} & \texttt{theorem} & 8456 & Theorem~\ref{thm:free-iff} (equivalence) \\
+\leandecl{mathoverflow_459677} & \texttt{theorem} & 8566 & Theorem~\ref{thm:free-iff} (main negation) \\
+\leandecl{symmetric_weyl_not_free} & \texttt{theorem} & 8582 & Corollary~\ref{cor:symm} \\
+\leandecl{weyl_min_generators_ge_card_succ} & \texttt{theorem} & 8617 & Theorem~\ref{thm:min-gen}(1) \\
+\leandecl{weyl_min_generators_three_sharp} & \texttt{theorem} & 8637 & Theorem~\ref{thm:min-gen}(2)--(3) \\
+\leandecl{weyl_char_p_artin_schreier_free} & \texttt{theorem} & 8741 & Theorem~\ref{thm:charp}(1) \\
+\leandecl{weyl_char_p_nonmodular_not_free} & \texttt{theorem} & 8764 & Theorem~\ref{thm:charp}(2)--(3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Principal internal propositions and lemmas in \texttt{Mathoverflow459677.lean}.}\label{tab:internal}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Paper statement & Principal internal declarations \\
+\midrule
+Proposition~\ref{prop:pbw} & \leandecl{pbwEquiv}, \leandecl{pbwBasis}, \leandecl{weylToPBW_mapRingHom} \\
+Proposition~\ref{prop:filt-simple} & \leandecl{weyl_isDomain}, \leandecl{weyl_unit_mem_base}, \leandecl{weyl_isSimpleRing} \\
+Lemma~\ref{lem:ore} & \leandecl{weyl_left_ore}, \leandecl{leftOre_rank_mono} \\
+Lemma~\ref{lem:montgomery} & \leandecl{skewGrp_isSimpleRing} \\
+Proposition~\ref{prop:trace-morita} & \leandecl{hasFullTraceIdeal_charZero}, \leandecl{invariant_isSimpleRing}, \\
+ & \leandecl{invariant_finite_and_projective}, \leandecl{morita_matrix_lift} \\
+Lemma~\ref{lem:cyc-restrict} & \leandecl{restrict_to_cyclic_prime} \\
+Lemma~\ref{lem:fin-field} & \leandecl{field_finiteType_int_char_prime_and_finite} \\
+Proposition~\ref{prop:descent} & \leandecl{descent_to_finite_field} \\
+Lemma~\ref{lem:revoy-center} & \leandecl{mem_weyl_center_iff}, \leandecl{centerEval}, \leandecl{exists_fixed_central_char_finite} \\
+Proposition~\ref{prop:azumaya} & \leandecl{azumaya_weyl_quotient} \\
+Lemma~\ref{lem:skolem-spec} & \leandecl{skolem_noether_cyclic}, \leandecl{matrix_cyclic_contradiction} \\
+Proposition~\ref{prop:charp-obs} & \leandecl{char_p_fixed_char_obstruction} \\
+Proposition~\ref{prop:gen-lower} & \leandecl{min_generators_ge_card_succ_of_trace} \\
+Lemma~\ref{lem:three-gen} & \leandecl{involution_generated_by_three} \\
+Lemma~\ref{lem:charp-trace} & \leandecl{signSubgroup_hasFullTraceIdeal}, \\
+ & \leandecl{symmetricSubgroup_hasFullTraceIdeal_charP} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Ale86}
+J.~Alev, \emph{Action de groupes sur $A_1(\mathbb{C})$}, Ring Theory (Antwerp, 1985), Lecture
+Notes in Math., vol.~1197, Springer, Berlin, 1986, pp.~1--9,
+\href{https://doi.org/10.1007/BFb0076307}{\nolinkurl{doi:10.1007/BFb0076307}}.
+
+\bibitem{AHV90}
+J.~Alev, T.~J.~Hodges, and J.-D.~V\'elez, \emph{Fixed rings of the Weyl algebra
+$A_1(\mathbb{C})$}, J.~Algebra \textbf{130} (1990), no.~1, 83--96,
+\href{https://doi.org/10.1016/0021-8693(90)90101-S}{\nolinkurl{doi:10.1016/0021-8693(90)90101-S}}.
+
+\bibitem{AP95}
+J.~Alev and P.~Polo, \emph{A rigidity theorem for finite group actions on enveloping algebras of
+semisimple Lie algebras}, Adv.\ Math.\ \textbf{111} (1995), no.~2, 208--226,
+\href{https://doi.org/10.1006/aima.1995.1022}{\nolinkurl{doi:10.1006/aima.1995.1022}}.
+
+\bibitem{BKK05}
+A.~Belov-Kanel and M.~Kontsevich, \emph{Automorphisms of the Weyl algebra}, Lett.\ Math.\ Phys.\
+\textbf{74} (2005), no.~2, 181--199,
+\href{https://doi.org/10.1007/s11005-005-0027-5}{\nolinkurl{doi:10.1007/s11005-005-0027-5}}.
+
+\bibitem{Che55}
+C.~Chevalley, \emph{Invariants of finite groups generated by reflections}, Amer.\ J.\ Math.\
+\textbf{77} (1955), no.~4, 778--782,
+\href{https://doi.org/10.2307/2372597}{\nolinkurl{doi:10.2307/2372597}}.
+
+\bibitem{Dix68}
+J.~Dixmier, \emph{Sur les alg\`ebres de Weyl}, Bull.\ Soc.\ Math.\ France \textbf{96} (1968),
+209--242, \href{https://doi.org/10.24033/bsmf.1667}{\nolinkurl{doi:10.24033/bsmf.1667}}.
+
+\bibitem{Goo79}
+K.~R.~Goodearl, \emph{Simple Noetherian rings---the Zalesskii--Neroslavskii examples}, Ring Theory
+(Waterloo, 1978), Lecture Notes in Math., vol.~734, Springer, Berlin, 1979, pp.~118--130,
+\href{https://doi.org/10.1007/BFb0103156}{\nolinkurl{doi:10.1007/BFb0103156}}.
+
+\bibitem{Hod89}
+T.~J.~Hodges, \emph{$K$-theory of Noetherian rings}, S\'eminaire d'Alg\`ebre Paul Dubreil et
+Marie-Paule Malliavin (Paris, 1987/1988), Lecture Notes in Math., vol.~1404, Springer, Berlin,
+1989, pp.~246--268, \href{https://doi.org/10.1007/BFb0084079}{\nolinkurl{doi:10.1007/BFb0084079}}.
+
+\bibitem{jg23}
+jg1896, \emph{Can the Weyl algebra be free over its invariant subalgebra?}, MathOverflow question
+459677, December~3, 2023, \url{https://mathoverflow.net/questions/459677}.
+
+\bibitem{Lor85}
+M.~Lorenz, \emph{$K_0$ of skew group rings and simple Noetherian rings without idempotents},
+J.~London Math.\ Soc.\ (2) \textbf{32} (1985), no.~1, 41--50,
+\href{https://doi.org/10.1112/jlms/s2-32.1.41}{\nolinkurl{doi:10.1112/jlms/s2-32.1.41}}.
+
+\bibitem{Mat20}
+The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM SIGPLAN
+International Conference on Certified Programs and Proofs (CPP 2020), ACM, New York, 2020,
+pp.~367--381, \href{https://doi.org/10.1145/3372885.3373824}{\nolinkurl{doi:10.1145/3372885.3373824}}.
+
+\bibitem{MR01}
+J.~C.~McConnell and J.~C.~Robson, \emph{Noncommutative Noetherian Rings}, rev.\ ed., Grad.\ Stud.\
+Math., vol.~30, Amer.\ Math.\ Soc., Providence, RI, 2001,
+\href{https://doi.org/10.1090/gsm/030}{\nolinkurl{doi:10.1090/gsm/030}}.
+
+\bibitem{Mon80}
+S.~Montgomery, \emph{Fixed Rings of Finite Automorphism Groups of Associative Rings}, Lecture Notes
+in Math., vol.~818, Springer, Berlin, 1980,
+\href{https://doi.org/10.1007/BFb0091561}{\nolinkurl{doi:10.1007/BFb0091561}}.
+
+\bibitem{Qui73}
+D.~Quillen, \emph{Higher algebraic $K$-theory: I}, Algebraic $K$-Theory, I: Higher $K$-Theories
+(Battelle Memorial Inst., Seattle, Wash., 1972), Lecture Notes in Math., vol.~341, Springer,
+Berlin, 1973, pp.~85--147,
+\href{https://doi.org/10.1007/BFb0067053}{\nolinkurl{doi:10.1007/BFb0067053}}.
+
+\bibitem{Rev73}
+P.~Revoy, \emph{Alg\`ebres de Weyl en caract\'eristique $p$}, C.~R.~Acad.\ Sci.\ Paris S\'er.~A-B
+\textbf{276} (1973), A225--A228.
+
+\bibitem{ST54}
+G.~C.~Shephard and J.~A.~Todd, \emph{Finite unitary reflection groups}, Canad.\ J.\ Math.\
+\textbf{6} (1954), 274--304,
+\href{https://doi.org/10.4153/CJM-1954-028-3}{\nolinkurl{doi:10.4153/CJM-1954-028-3}}.
+
+\bibitem{Tik19}
+A.~Tikaradze, \emph{The Weyl algebra as a fixed ring}, Adv.\ Math.\ \textbf{345} (2019), 756--766,
+\href{https://doi.org/10.1016/j.aim.2019.01.005}{\nolinkurl{doi:10.1016/j.aim.2019.01.005}}.
+
+\bibitem{Tik25}
+A.~Tikaradze, \emph{Rigidity of quantum algebras}, J.~London Math.\ Soc.\ (2) \textbf{111} (2025),
+no.~3, e70118, \href{https://doi.org/10.1112/jlms.70118}{\nolinkurl{doi:10.1112/jlms.70118}}.
+
+\end{thebibliography}
+
+\end{document}

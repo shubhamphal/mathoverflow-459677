@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow459677.weyl_invariant_projective_and_simple",
+    "Mathoverflow459677.weyl_grothendieck_rank_two_obstruction",
+    "Mathoverflow459677.weyl_free_over_invariants_iff",
+    "Mathoverflow459677.mathoverflow_459677",
+    "Mathoverflow459677.symmetric_weyl_not_free",
+    "Mathoverflow459677.weyl_min_generators_ge_card_succ",
+    "Mathoverflow459677.weyl_min_generators_three_sharp",
+    "Mathoverflow459677.weyl_char_p_artin_schreier_free",
+    "Mathoverflow459677.weyl_char_p_nonmodular_not_free"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

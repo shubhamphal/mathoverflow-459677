@@ -1,0 +1,170 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Non-Freeness of the Weyl Algebra over Its Invariant Subalgebra (MathOverflow 459677)"
+  description: >-
+    Complete, self-contained Lean 4 negative resolution of MathOverflow question
+    459677 (posed by jg1896 on December 3, 2023), together with the companion
+    AMS LaTeX paper in paper/mathoverflow_459677.tex. Without assuming the base
+    field k is algebraically closed and without imposing any linearity,
+    symplecticity, or filtration-preserving assumption on the group action, we
+    prove that for every field k of characteristic zero, every integer n >= 1,
+    and every nontrivial finite subgroup G <= Aut_k(A_n(k)) of k-algebra
+    automorphisms of the n-th Weyl algebra A_n(k), the fixed ring R = A_n(k)^G
+    is a simple domain over which A_n(k) is finitely generated projective, yet
+    there exist no integers r >= 1 and s, t >= 0 with A_n(k)^r (+) R^s ~= R^t,
+    and the classes [A_n(k)] and [R] generate a rank-two free abelian subgroup
+    of K_0(R). Consequently A_n(k) is neither free, nor stably free, nor
+    rationally free over A_n(k)^G (including for the canonical symmetric-group
+    action G = S_n for all n >= 2), and left or right freeness holds if and
+    only if G is trivial. We further establish the universal minimum generator
+    bound mu_{A_n(k)^G}(A_n(k)) >= |G| + 1, attained sharply at mu = 3 for the
+    sign involution {+-1} (n >= 1) and for S_2 (n = 2), and a sharp
+    positive-characteristic dichotomy in every prime characteristic p > 0:
+    under the Artin-Schreier translation subgroup G ~= (Z/pZ)^n, A_n(k) is free
+    of exact rank p^n over A_n(k)^G ~= A_n(k), whereas non-freeness persists
+    for {+-1} (p != 2, n >= 1) and S_n (p does not divide n!, n >= 2).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.RA", "math.KT", "math.AC"]
+  msc2020: ["16S32", "16W22", "19A49", "16D40", "13A50"]
+
+sources:
+  - title: "Non-Freeness of the Weyl Algebra over Its Invariant Subalgebra"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_459677.tex"
+    relationship: "other"
+    note: "Original complete negative resolution of MathOverflow question 459677 for arbitrary finite automorphism subgroups of Weyl algebras in characteristic zero via skew-group-ring Morita reduction, Zariski finite-field descent, C_p-fixed Revoy central characters, Azumaya matrix specialization, and Skolem-Noether spectral projections, together with sharp minimum generator bounds and the positive-characteristic modular versus non-modular dichotomy; formalized in Mathoverflow459677.lean with AMS paper paper/mathoverflow_459677.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Can the Weyl algebra be free over its invariant subalgebra?"
+    authors:
+      - "jg1896"
+    type: "website"
+    location: "https://mathoverflow.net/questions/459677"
+    relationship: "background"
+    note: "Source MathOverflow question 459677 (asked December 3, 2023), asking whether the n-th Weyl algebra A_n(k) over an algebraically closed field k of characteristic zero can be a finitely generated free left module over its invariant subalgebra A_n(k)^G for a finite subgroup G <= Aut_k(A_n(k)), and in particular for the symmetric group S_n with the canonical action."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained universe-polymorphic proof over 18 selective
+    Mathlib imports of all nine exported theorems:
+    (1) weyl_invariant_projective_and_simple proving that A_n(k)^G is a simple
+    domain and A_n(k) is finitely generated projective over A_n(k)^G for every
+    finite G <= Aut_k(A_n(k)) in characteristic zero;
+    (2) weyl_grothendieck_rank_two_obstruction refuting
+    A_n(k)^r (+) (A_n(k)^G)^s ~= (A_n(k)^G)^t for all r >= 1 and proving direct
+    summand exponent uniqueness (r_1, s_1) = (r_2, s_2);
+    (3) weyl_free_over_invariants_iff proving left and right freeness hold iff
+    Subsingleton G; (4) mathoverflow_459677 giving the universal negative
+    resolution of MathOverflow question 459677; (5) symmetric_weyl_not_free
+    resolving the canonical symmetric-group case G = S_n for all n >= 2;
+    (6) weyl_min_generators_ge_card_succ proving mu_{A_n(k)^G}(A_n(k)) >=
+    |G| + 1; (7) weyl_min_generators_three_sharp proving exact attainment
+    mu = 3 for signSubgroup (n >= 1) and symmetricSubgroup (n = 2);
+    (8) weyl_char_p_artin_schreier_free proving rank-p^n freeness and
+    A_n(k)^G ~= A_n(k) under artinSchreierSubgroup in every prime
+    characteristic p > 0; and (9) weyl_char_p_nonmodular_not_free proving
+    non-modular positive-characteristic persistence of non-freeness for {+-1}
+    (p != 2, n >= 1) and S_n (p does not divide n!, n >= 2).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 459677 (jg1896, December 2023); formalized directly over 18 selective Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the filtration-free finite-field Revoy-center and Azumaya-Skolem-Noether spectral proof, the sharp minimum generator theory, and the positive-characteristic dichotomy in Mathoverflow459677.lean together with paper/mathoverflow_459677.tex."
+
+fidelity:
+  divergences: >-
+    None. WeylAlgebra k n defines the standard n-th Weyl algebra over a
+    commutative ring k as RingQuot (WeylRel k n) on FreeAlgebra k
+    (Fin n (+) Fin n) with [x_i, x_j] = 0, [d_i, d_j] = 0, and
+    [d_i, x_j] = delta_{ij}; invariantSubalgebra k n G defines the pointwise
+    fixed k-subalgebra A_n(k)^G of G : Subgroup (WeylAlgebra k n ~=_{a[k]}
+    WeylAlgebra k n); symmetricSubgroup k n defines the canonical
+    coordinate-permutation subgroup S_n <= Aut_k(A_n(k)); and
+    mathoverflow_459677 proves in every universe that no field k of
+    characteristic zero (including every algebraically closed field of
+    characteristic zero), no n >= 1, and no nontrivial finite G <= Aut_k(A_n(k))
+    makes A_n(k) a free (hence in particular finitely generated free) left
+    module over A_n(k)^G, while weyl_invariant_projective_and_simple shows
+    Module.Finite holds automatically and weyl_free_over_invariants_iff handles
+    both left and right modules.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all nine exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 459677, and programmatic declaration-level alignment check against paper/mathoverflow_459677.tex."
+
+alignment:
+  namespace: "Mathoverflow459677"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_459677.tex); domain property, simplicity of invariants, and finite projective module structure"
+      lean: "Mathoverflow459677.weyl_invariant_projective_and_simple"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves that A_n(k)^G is a simple domain and A_n(k) is a finitely generated projective left A_n(k)^G-module for every characteristic-zero field k, every n, and every finite G <= Aut_k(A_n(k))."
+    - source: "Theorem 1.2 (paper/mathoverflow_459677.tex); universal K_0 rank-two obstruction to freeness, stable freeness, and rational freeness"
+      lean: "Mathoverflow459677.weyl_grothendieck_rank_two_obstruction"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves nonexistence of A_n(k)^r (+) R^s ~= R^t for all r >= 1 and uniqueness (r_1, s_1) = (r_2, s_2) whenever A_n(k)^{r_1} (+) R^{s_1} ~= A_n(k)^{r_2} (+) R^{s_2} over R = A_n(k)^G for n >= 1 and nontrivial finite G."
+    - source: "Theorem 1.3 (first part, paper/mathoverflow_459677.tex); exact left and right freeness equivalence with triviality of G"
+      lean: "Mathoverflow459677.weyl_free_over_invariants_iff"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves that A_n(k) is free as a left A_n(k)^G-module iff G is subsingleton, and free as a right A_n(k)^G-module iff G is subsingleton, for every n >= 1 and finite G <= Aut_k(A_n(k)) in characteristic zero."
+    - source: "Theorem 1.3 (second part, paper/mathoverflow_459677.tex); main negative resolution of MathOverflow question 459677"
+      lean: "Mathoverflow459677.mathoverflow_459677"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves universe-polymorphically that no field k of characteristic zero, integer n >= 1, and nontrivial finite G <= Aut_k(A_n(k)) exists with A_n(k) free over A_n(k)^G."
+    - source: "Corollary 1.4 (paper/mathoverflow_459677.tex); non-freeness and non-stable-freeness over symmetric Weyl invariants"
+      lean: "Mathoverflow459677.symmetric_weyl_not_free"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves that for every n >= 2, symmetricSubgroup k n has order n! and is nontrivial, and A_n(k) is finitely generated projective over A_n(k)^{S_n} yet neither free, nor stably free, nor rationally free."
+    - source: "Theorem 1.5(1) (paper/mathoverflow_459677.tex); universal minimum generator lower bound |G| + 1"
+      lean: "Mathoverflow459677.weyl_min_generators_ge_card_succ"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves |G| + 1 <= m whenever A_n(k) is generated as a left A_n(k)^G-module by at most m elements, for n >= 1 and nontrivial finite G in characteristic zero."
+    - source: "Theorem 1.5(2) (paper/mathoverflow_459677.tex); sharp three-generator attainment for {+-1} and S_2"
+      lean: "Mathoverflow459677.weyl_min_generators_three_sharp"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves exact minimum left-module generator count 3 for signSubgroup k n (all n >= 1) and for symmetricSubgroup k 2 (n = 2) over every characteristic-zero field k."
+    - source: "Theorem 1.6(1) (paper/mathoverflow_459677.tex); modular positive-characteristic Artin-Schreier freeness of rank p^n"
+      lean: "Mathoverflow459677.weyl_char_p_artin_schreier_free"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves that in every prime characteristic p > 0 and every n >= 1, artinSchreierSubgroup k p n has order p^n and is nontrivial, A_n(k) admits a left A_n(k)^G-basis indexed by Fin n -> Fin p, and A_n(k)^G ~= A_n(k) as k-algebras."
+    - source: "Theorem 1.6(2) (paper/mathoverflow_459677.tex); non-modular positive-characteristic persistence of non-freeness"
+      lean: "Mathoverflow459677.weyl_char_p_nonmodular_not_free"
+      module: "Mathoverflow459677"
+      status: "proved"
+      note: "Proves in prime characteristic p > 0 that non-freeness and the K_0 obstruction persist for signSubgroup k n when p != 2 and n >= 1 (with exact generator count 3) and for symmetricSubgroup k n when n >= 2 and p does not divide n! (with generator count >= n! + 1)."
